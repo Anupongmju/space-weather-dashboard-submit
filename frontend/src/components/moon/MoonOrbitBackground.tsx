@@ -10,6 +10,7 @@ interface MoonOrbitBackgroundProps {
   onHoverEvent: (event: MoonEventPosition | null) => void
   initialPosition?: 'dashboard' | 'center'
   replayIntroTrigger?: number
+  isPortrait?: boolean
 }
 
 export default React.memo(function MoonOrbitBackground({
@@ -20,6 +21,7 @@ export default React.memo(function MoonOrbitBackground({
   onHoverEvent,
   initialPosition = 'dashboard',
   replayIntroTrigger = 0,
+  isPortrait = false,
 }: MoonOrbitBackgroundProps) {
   const { theme } = useTheme()
   const isLight = theme === 'light'
@@ -169,10 +171,11 @@ export default React.memo(function MoonOrbitBackground({
   const targetCamY = useRef(CY)
   const targetCamZoom = useRef(1.0)
 
-  // Refs for orbital satellite animations
+  // Refs for orbital satellite animations (matching OrbitBackground.tsx)
   const rotatingEarthRef = useRef<SVGGElement | null>(null)
   const thailandRef = useRef<SVGGElement | null>(null)
-  const goesSatRef = useRef<SVGGElement | null>(null)
+  const goes19SatRef = useRef<SVGGElement | null>(null)
+  const goes18SatRef = useRef<SVGGElement | null>(null)
   const issSatRef = useRef<SVGGElement | null>(null)
 
   // Calculate Screen (X, Y) on the large Moon Orbit Ellipse (Counter-Clockwise orbit around Earth)
@@ -321,24 +324,31 @@ export default React.memo(function MoonOrbitBackground({
         thailandRef.current.setAttribute('transform', `translate(${thX.toFixed(2)}, ${thY.toFixed(2)})`)
       }
 
-      // GOES satellite counter-clockwise orbit
-      if (goesSatRef.current) {
-        const goesAngle = -t * 0.08 + Math.PI
-        const rx = 190
-        const ry = 190
-        const gx = EARTH_X + rx * Math.cos(goesAngle)
-        const gy = CY + ry * Math.sin(goesAngle)
+      // GOES-East (GOES-19 at 75.2° W) and GOES-West (GOES-18 at 137.2° W) separated by 62°
+      const goesSpeed = 0.08
+      const goesPhaseOffset = Math.PI
+      const SEPARATION_RAD = (62.0 * Math.PI) / 180
+      const rx = 190
+      const ry = 190
+
+      const angle19 = -t * goesSpeed + goesPhaseOffset
+      const angle18 = angle19 + SEPARATION_RAD
+
+      const updateGoesSat = (el: SVGGElement | null, ang: number) => {
+        if (!el) return
+        const gx = EARTH_X + rx * Math.cos(ang)
+        const gy = CY + ry * Math.sin(ang)
         const toEarthAngle = Math.atan2(CY - gy, EARTH_X - gx)
         const rotateDeg = (toEarthAngle * 180) / Math.PI + 90
-        goesSatRef.current.setAttribute(
-          'transform',
-          `translate(${gx.toFixed(2)}, ${gy.toFixed(2)}) rotate(${rotateDeg.toFixed(2)})`
-        )
+        el.setAttribute('transform', `translate(${gx.toFixed(2)}, ${gy.toFixed(2)}) rotate(${rotateDeg.toFixed(2)})`)
       }
+
+      updateGoesSat(goes19SatRef.current, angle19)
+      updateGoesSat(goes18SatRef.current, angle18)
 
       // ISS fast LEO orbit (accurately mapped to the 28° tilted ellipse)
       if (issSatRef.current) {
-        const issAngle = -t * 0.18 + Math.PI * 0.35
+        const issAngle = -t * 0.14 + Math.PI * 0.35
         const rLeo = 158
         const tiltRad = (28 * Math.PI) / 180
 
@@ -500,9 +510,9 @@ export default React.memo(function MoonOrbitBackground({
       `}</style>
 
       <svg
-        viewBox={`0 0 ${W} ${H}`}
-        preserveAspectRatio="xMidYMid slice"
-        style={{ width: '100vw', height: '100vh', display: 'block' }}
+        viewBox={isPortrait ? '240 100 1440 880' : `0 0 ${W} ${H}`}
+        preserveAspectRatio={isPortrait ? 'xMidYMid meet' : 'xMidYMid slice'}
+        style={{ width: '100%', height: '100%', display: 'block' }}
       >
         <defs>
           {/* Hero Moon Orbital Trail Gradients */}
@@ -564,11 +574,17 @@ export default React.memo(function MoonOrbitBackground({
             <stop offset="90%" stopColor="black" stopOpacity="0.95" />
           </linearGradient>
 
-          {/* GOES Solar Panels */}
-          <linearGradient id="goesSolarPanel" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#0284C7" />
-            <stop offset="50%" stopColor="#0EA5E9" />
-            <stop offset="100%" stopColor="#0284C7" />
+          {/* ── GOES Satellite Gradients (matching OrbitBackground.tsx) ── */}
+          <linearGradient id="goesSatBody" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#8ab4d4" stopOpacity="0.9" />
+            <stop offset="40%" stopColor="#3a6080" stopOpacity="0.95" />
+            <stop offset="100%" stopColor="#1a3050" stopOpacity="0.9" />
+          </linearGradient>
+
+          <linearGradient id="goesSolarPanel" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#1a2a4a" stopOpacity="0.95" />
+            <stop offset="50%" stopColor="#0a3060" stopOpacity="0.9" />
+            <stop offset="100%" stopColor="#0a1520" stopOpacity="0.95" />
           </linearGradient>
 
           {/* Background Stars Pattern */}
@@ -679,30 +695,128 @@ export default React.memo(function MoonOrbitBackground({
               </text>
             </g>
 
-            {/* GOES Satellite */}
-            <g ref={goesSatRef}>
-              <circle cx="0" cy="0" r="12" fill="rgba(0,229,255,0.12)" />
-              <rect x="-24" y="-2" width="12" height="8" rx="1" fill="url(#goesSolarPanel)" stroke="rgba(0,229,255,0.6)" strokeWidth="0.5" />
-              <rect x="12" y="-2" width="12" height="8" rx="1" fill="url(#goesSolarPanel)" stroke="rgba(0,229,255,0.6)" strokeWidth="0.5" />
-              <rect x="-5" y="-5" width="10" height="10" rx="1.5" fill="#E2E8F0" stroke="#0284C7" strokeWidth="0.8" />
-              <circle cx="0" cy="0" r="2.5" fill="#00e5ff">
-                <animate attributeName="r" values="2;6" dur="1.5s" repeatCount="indefinite" />
-                <animate attributeName="opacity" values="1;0" dur="1.5s" repeatCount="indefinite" />
+            {/* GOES-19 Satellite (East: 75.2° W) — detailed design matching OrbitBackground */}
+            <g ref={goes19SatRef}>
+              <circle cx="0" cy="0" r="12" fill="rgba(0,229,255,0.08)" />
+
+              {/* Solar panel — left */}
+              <rect x="-26" y="-2" width="14" height="8" rx="1"
+                fill="url(#goesSolarPanel)" stroke="rgba(0,229,255,0.6)" strokeWidth="0.5" />
+              <line x1="-22" y1="-2" x2="-22" y2="6" stroke="rgba(0,229,255,0.5)" strokeWidth="0.5" />
+              <line x1="-18" y1="-2" x2="-18" y2="6" stroke="rgba(0,229,255,0.5)" strokeWidth="0.5" />
+
+              {/* Solar panel — right */}
+              <rect x="12" y="-2" width="14" height="8" rx="1"
+                fill="url(#goesSolarPanel)" stroke="rgba(0,229,255,0.6)" strokeWidth="0.5" />
+              <line x1="16" y1="-2" x2="16" y2="6" stroke="rgba(0,229,255,0.5)" strokeWidth="0.5" />
+              <line x1="20" y1="-2" x2="20" y2="6" stroke="rgba(0,229,255,0.5)" strokeWidth="0.5" />
+
+              {/* Body connection arms */}
+              <line x1="-12" y1="2" x2="-26" y2="2" stroke="rgba(200,220,255,0.5)" strokeWidth="1" />
+              <line x1="12" y1="2" x2="26" y2="2" stroke="rgba(200,220,255,0.5)" strokeWidth="1" />
+
+              {/* Main satellite body */}
+              <rect x="-12" y="-6" width="24" height="14" rx="2"
+                fill="url(#goesSatBody)" stroke="rgba(180,210,255,0.7)" strokeWidth="0.8" />
+              <rect x="-10" y="-4" width="20" height="3" rx="1" fill="rgba(255,255,255,0.06)" />
+              <rect x="-10" y="1" width="20" height="3" rx="1" fill="rgba(255,255,255,0.04)" />
+
+              {/* Antenna dish */}
+              <ellipse cx="0" cy="-10" rx="6" ry="3" fill="none"
+                stroke="rgba(200,230,255,0.8)" strokeWidth="0.8" />
+              <line x1="0" y1="-7" x2="0" y2="-6" stroke="rgba(200,230,255,0.7)" strokeWidth="0.8" />
+
+              {/* Signal pulse from antenna */}
+              <circle cx="0" cy="-10" r="4" fill="none" stroke="rgba(0,229,255,0.6)" strokeWidth="0.5">
+                <animate attributeName="r" values="4;14" dur="2.5s" repeatCount="indefinite" />
+                <animate attributeName="opacity" values="0.6;0" dur="2.5s" repeatCount="indefinite" />
               </circle>
-              <text x="0" y="14" fill="#00e5ff" fontSize="8" fontFamily="var(--font-mono)" fontWeight="bold" textAnchor="middle">
-                GOES
+
+              {/* Label */}
+              <text x="0" y="18" fill="rgba(0,229,255,0.9)" fontSize="6.5" fontFamily="var(--font-mono)"
+                fontWeight="bold" textAnchor="middle" letterSpacing="0.8">
+                GOES-19
               </text>
             </g>
 
-            {/* ISS Satellite */}
+            {/* GOES-18 Satellite (West: 137.2° W, ~62° apart) — detailed design matching OrbitBackground */}
+            <g ref={goes18SatRef}>
+              <circle cx="0" cy="0" r="12" fill="rgba(56,189,248,0.08)" />
+
+              {/* Solar panel — left */}
+              <rect x="-26" y="-2" width="14" height="8" rx="1"
+                fill="url(#goesSolarPanel)" stroke="rgba(56,189,248,0.6)" strokeWidth="0.5" />
+              <line x1="-22" y1="-2" x2="-22" y2="6" stroke="rgba(56,189,248,0.5)" strokeWidth="0.5" />
+              <line x1="-18" y1="-2" x2="-18" y2="6" stroke="rgba(56,189,248,0.5)" strokeWidth="0.5" />
+
+              {/* Solar panel — right */}
+              <rect x="12" y="-2" width="14" height="8" rx="1"
+                fill="url(#goesSolarPanel)" stroke="rgba(56,189,248,0.6)" strokeWidth="0.5" />
+              <line x1="16" y1="-2" x2="16" y2="6" stroke="rgba(56,189,248,0.5)" strokeWidth="0.5" />
+              <line x1="20" y1="-2" x2="20" y2="6" stroke="rgba(56,189,248,0.5)" strokeWidth="0.5" />
+
+              {/* Body connection arms */}
+              <line x1="-12" y1="2" x2="-26" y2="2" stroke="rgba(200,220,255,0.5)" strokeWidth="1" />
+              <line x1="12" y1="2" x2="26" y2="2" stroke="rgba(200,220,255,0.5)" strokeWidth="1" />
+
+              {/* Main satellite body */}
+              <rect x="-12" y="-6" width="24" height="14" rx="2"
+                fill="url(#goesSatBody)" stroke="rgba(180,210,255,0.7)" strokeWidth="0.8" />
+              <rect x="-10" y="-4" width="20" height="3" rx="1" fill="rgba(255,255,255,0.06)" />
+              <rect x="-10" y="1" width="20" height="3" rx="1" fill="rgba(255,255,255,0.04)" />
+
+              {/* Antenna dish */}
+              <ellipse cx="0" cy="-10" rx="6" ry="3" fill="none"
+                stroke="rgba(200,230,255,0.8)" strokeWidth="0.8" />
+              <line x1="0" y1="-7" x2="0" y2="-6" stroke="rgba(200,230,255,0.7)" strokeWidth="0.8" />
+
+              {/* Signal pulse from antenna */}
+              <circle cx="0" cy="-10" r="4" fill="none" stroke="rgba(56,189,248,0.6)" strokeWidth="0.5">
+                <animate attributeName="r" values="4;14" dur="2.5s" begin="0.8s" repeatCount="indefinite" />
+                <animate attributeName="opacity" values="0.6;0" dur="2.5s" begin="0.8s" repeatCount="indefinite" />
+              </circle>
+
+              {/* Label */}
+              <text x="0" y="18" fill="rgba(56,189,248,0.9)" fontSize="6.5" fontFamily="var(--font-mono)"
+                fontWeight="bold" textAnchor="middle" letterSpacing="0.8">
+                GOES-18
+              </text>
+            </g>
+
+            {/* ISS (International Space Station) Satellite — detailed design matching OrbitBackground */}
             <g ref={issSatRef}>
-              <circle cx="0" cy="0" r="14" fill="rgba(96, 165, 250, 0.15)" />
-              <rect x="-26" y="-8" width="10" height="16" rx="1" fill="#1E293B" stroke="#60A5FA" strokeWidth="0.6" />
-              <rect x="16" y="-8" width="10" height="16" rx="1" fill="#1E293B" stroke="#60A5FA" strokeWidth="0.6" />
-              <line x1="-24" y1="0" x2="24" y2="0" stroke="#CBD5E1" strokeWidth="1.5" />
-              <rect x="-4" y="-6" width="8" height="12" rx="1.5" fill="#F8FAFC" stroke="#94A3B8" strokeWidth="0.8" />
-              <circle cx="0" cy="0" r="2" fill="#3B82F6" />
-              <text x="0" y="15" fill="#60A5FA" fontSize="7.5" fontFamily="var(--font-mono)" fontWeight="bold" textAnchor="middle">
+              <circle cx="0" cy="0" r="14" fill="rgba(96, 165, 250, 0.12)" />
+
+              {/* Left Dual Solar Arrays */}
+              <rect x="-28" y="-9" width="11" height="18" rx="1" fill="#1E293B" stroke="#60A5FA" strokeWidth="0.6" />
+              <line x1="-28" y1="-4" x2="-17" y2="-4" stroke="rgba(96, 165, 250, 0.5)" strokeWidth="0.4" />
+              <line x1="-28" y1="0" x2="-17" y2="0" stroke="rgba(96, 165, 250, 0.5)" strokeWidth="0.4" />
+              <line x1="-28" y1="4" x2="-17" y2="4" stroke="rgba(96, 165, 250, 0.5)" strokeWidth="0.4" />
+
+              {/* Right Dual Solar Arrays */}
+              <rect x="17" y="-9" width="11" height="18" rx="1" fill="#1E293B" stroke="#60A5FA" strokeWidth="0.6" />
+              <line x1="17" y1="-4" x2="28" y2="-4" stroke="rgba(96, 165, 250, 0.5)" strokeWidth="0.4" />
+              <line x1="17" y1="0" x2="28" y2="0" stroke="rgba(96, 165, 250, 0.5)" strokeWidth="0.4" />
+              <line x1="17" y1="4" x2="28" y2="4" stroke="rgba(96, 165, 250, 0.5)" strokeWidth="0.4" />
+
+              {/* Main Integrated Truss Structure */}
+              <line x1="-26" y1="0" x2="26" y2="0" stroke="#CBD5E1" strokeWidth="1.6" />
+
+              {/* Central Habitation / Pressurized Modules */}
+              <rect x="-4" y="-7" width="8" height="14" rx="2" fill="#F8FAFC" stroke="#94A3B8" strokeWidth="0.8" />
+              <rect x="-7" y="-3" width="14" height="6" rx="1.5" fill="#E2E8F0" stroke="#94A3B8" strokeWidth="0.8" />
+
+              {/* Signal Beacon Pulse */}
+              <circle cx="0" cy="0" r="3" fill="none" stroke="#60A5FA" strokeWidth="0.8">
+                <animate attributeName="r" values="3;12" dur="2s" repeatCount="indefinite" />
+                <animate attributeName="opacity" values="0.9;0" dur="2s" repeatCount="indefinite" />
+              </circle>
+
+              <circle cx="0" cy="0" r="1.5" fill="#3B82F6" />
+
+              {/* Label */}
+              <text x="0" y="16" fill="#60A5FA" fontSize="7" fontFamily="var(--font-mono)"
+                fontWeight="bold" textAnchor="middle" letterSpacing="1">
                 ISS
               </text>
             </g>
@@ -954,18 +1068,23 @@ export default React.memo(function MoonOrbitBackground({
               cardY = -H_CARD / 2 + dy * 20
             }
 
-            // Keep within SVG horizontal bounds (margin 25px)
-            if (x + cardX < 25) {
-              cardX = 25 - x
-            } else if (x + cardX + W_CARD > W - 25) {
-              cardX = W - 25 - W_CARD - x
+            // Keep within SVG horizontal bounds (margin 25px or bounded in portrait)
+            const minX = isPortrait ? 250 : 25
+            const maxX = isPortrait ? 1660 : W - 25
+            const minY = isPortrait ? 110 : 25
+            const maxY = isPortrait ? 960 : H - 25
+
+            if (x + cardX < minX) {
+              cardX = minX - x
+            } else if (x + cardX + W_CARD > maxX) {
+              cardX = maxX - W_CARD - x
             }
 
-            // Keep within SVG vertical bounds (margin 25px)
-            if (y + cardY < 25) {
-              cardY = 25 - y
-            } else if (y + cardY + H_CARD > H - 25) {
-              cardY = H - 25 - H_CARD - y
+            // Keep within SVG vertical bounds
+            if (y + cardY < minY) {
+              cardY = minY - y
+            } else if (y + cardY + H_CARD > maxY) {
+              cardY = maxY - H_CARD - y
             }
 
             // Data sources
@@ -1298,12 +1417,14 @@ export default React.memo(function MoonOrbitBackground({
       {/* ── FLOATING CAMERA CONTROL (BOTTOM RIGHT) ── */}
       <div style={{
         position: 'absolute',
-        bottom: 24,
-        right: 36,
+        bottom: isPortrait ? 10 : 24,
+        right: isPortrait ? 12 : 36,
         zIndex: 20,
         display: 'flex',
         alignItems: 'center',
-        gap: 8,
+        gap: 6,
+        transform: isPortrait ? 'scale(0.82)' : 'none',
+        transformOrigin: 'bottom right',
       }}>
         {/* Replay 1-Round Orbit Animation Button */}
         <button

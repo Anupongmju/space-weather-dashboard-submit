@@ -1,25 +1,28 @@
 import { useNavigate } from 'react-router-dom'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Atom, ArrowRight, Map, Compass, RefreshCw } from 'lucide-react'
 import { fetchAllCosmic } from '../../services/cosmicService'
 import StatusBadge from '../../components/ui/StatusBadge'
 import { useTheme } from '../../context/ThemeContext'
 
 const STATIONS = [
-  { id: 'PSNM',  label: 'Doi Inthanon', country: 'Thailand',    lat: '18.59°N', lon: '98.49°E', rc: '16.8 GV' },
-  { id: 'OULU',  label: 'Oulu',         country: 'Finland',     lat: '65.05°N', lon: '25.47°E', rc: '0.81 GV' },
-  { id: 'SOPO',  label: 'South Pole',   country: 'Antarctica',  lat: '90.00°S', lon: '0.00°E',  rc: '0.05 GV' },
-  { id: 'JUNG1', label: 'Jungfraujoch', country: 'Switzerland', lat: '46.55°N', lon: '7.98°E',  rc: '4.49 GV' },
-  { id: 'THUL',  label: 'Thule',        country: 'Greenland',   lat: '76.60°N', lon: '68.70°W', rc: '0.30 GV' },
-  { id: 'KIEL2', label: 'Kiel',         country: 'Germany',     lat: '54.33°N', lon: '10.13°E', rc: '2.36 GV' },
-  { id: 'MOSC',  label: 'Moscow',       country: 'Russia',      lat: '55.47°N', lon: '37.32°E', rc: '2.43 GV' },
-  { id: 'MWSN',  label: 'Mawson',       country: 'Antarctica',  lat: '67.60°S', lon: '62.88°E', rc: '0.22 GV' },
+  { id: 'PSNM',  label: 'Doi Inthanon', country: 'Thailand', countryTh: 'ดอยอินทนนท์, ประเทศไทย', lat: '18.59°N', lon: '98.49°E', rc: '16.8 GV' },
+  { id: 'OULU',  label: 'Oulu',         country: 'Finland', countryTh: 'ฟินแลนด์',                lat: '65.05°N', lon: '25.47°E', rc: '0.81 GV' },
+  { id: 'SOPO',  label: 'South Pole',   country: 'Antarctica', countryTh: 'ขั้วโลกใต้, แอนตาร์กติกา', lat: '90.00°S', lon: '0.00°E',  rc: '0.05 GV' },
+  { id: 'JUNG1', label: 'Jungfraujoch', country: 'Switzerland', countryTh: 'สวิตเซอร์แลนด์',      lat: '46.55°N', lon: '7.98°E',  rc: '4.49 GV' },
+  { id: 'THUL',  label: 'Thule',        country: 'Greenland', countryTh: 'กรีนแลนด์',              lat: '76.60°N', lon: '68.70°W', rc: '0.30 GV' },
+  { id: 'KIEL2', label: 'Kiel',         country: 'Germany', countryTh: 'เยอรมนี',                 lat: '54.33°N', lon: '10.13°E', rc: '2.36 GV' },
+  { id: 'MOSC',  label: 'Moscow',       country: 'Russia', countryTh: 'มอสโก, รัสเซีย',           lat: '55.47°N', lon: '37.32°E', rc: '2.43 GV' },
+  { id: 'MWSN',  label: 'Mawson',       country: 'Antarctica', countryTh: 'มอว์สัน, แอนตาร์กติกา', lat: '67.60°S', lon: '62.88°E', rc: '0.22 GV' },
 ]
 
 export default function CosmicIndex() {
   const navigate = useNavigate()
   const { theme } = useTheme()
   const isLight = theme === 'light'
+  const { i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
 
   const [loading, setLoading] = useState(false)
   const [status, setStatus] = useState<{ ok: boolean; msg: string } | null>(null)
@@ -30,7 +33,7 @@ export default function CosmicIndex() {
     setStatus(null)
     try {
       await fetchAllCosmic()
-      setStatus({ ok: true, msg: 'Cosmic ray telemetry fetched and synced successfully.' })
+      setStatus({ ok: true, msg: isThai ? 'ดึงและประสานข้อมูลโทรมาตรังสีคอสมิกเรียบร้อยแล้ว' : 'Cosmic ray telemetry fetched and synced successfully.' })
     } catch (e: any) {
       setStatus({ ok: false, msg: e.message || 'Fetch failed' })
     } finally {
@@ -56,7 +59,7 @@ export default function CosmicIndex() {
               fontSize: 24, fontWeight: 700,
               color: isLight ? '#0F172A' : '#F8FAFC', margin: 0
             }}>
-              COSMIC <span style={{ color: isLight ? '#7C3AED' : '#C084FC' }}>RAY OBSERVATIONS</span>
+              COSMIC <span style={{ color: isLight ? '#7C3AED' : '#C084FC' }}>{isThai ? 'รังสีคอสมิก' : 'RAY OBSERVATIONS'}</span>
             </h1>
           </div>
           <p style={{
@@ -65,12 +68,14 @@ export default function CosmicIndex() {
             margin: '4px 0 0',
             fontFamily: 'var(--font-mono)'
           }}>
-            Neutron Monitor Database (NMDB) · Global Terrestrial Secondary Neutron Network
+            {isThai
+              ? 'ฐานข้อมูลเครื่องตรวจวัดนิวตรอน (NMDB) · เครือข่ายตรวจวัดนิวตรอนทุติยภูมิภาคพื้นดินทั่วโลก'
+              : 'Neutron Monitor Database (NMDB) · Global Terrestrial Secondary Neutron Network'}
           </p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <StatusBadge status="normal" label="NMDB LIVE" />
+          <StatusBadge status="normal" label={isThai ? 'NMDB สด' : 'NMDB LIVE'} />
           <button
             onClick={handleFetchAll}
             disabled={loading}
@@ -90,7 +95,11 @@ export default function CosmicIndex() {
             }}
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-            <span>{loading ? 'FETCHING ALL...' : 'FETCH ALL COSMIC DATA'}</span>
+            <span>
+              {loading
+                ? (isThai ? 'กำลังดึงข้อมูล...' : 'FETCHING ALL...')
+                : (isThai ? '⬇ ดึงข้อมูลรังสีคอสมิกทั้งหมด' : 'FETCH ALL COSMIC DATA')}
+            </span>
           </button>
         </div>
       </div>
@@ -149,10 +158,10 @@ export default function CosmicIndex() {
             </div>
             <div>
               <div style={{ fontFamily: "'Orbitron', var(--font-sans), monospace", fontSize: 14, fontWeight: 700, color: isLight ? '#0284C7' : '#38BDF8' }}>
-                GLOBAL EARTH MAP
+                {isThai ? 'แผนที่โลกแบบโต้ตอบ' : 'GLOBAL EARTH MAP'}
               </div>
               <div style={{ fontSize: 13, color: isLight ? '#64748B' : '#94A3B8', fontFamily: 'var(--font-mono)', marginTop: 2 }}>
-                Interactive 3D Globe & Flat Earth station telemetry
+                {isThai ? 'ลูกโลก 3 มิติและแผนที่โลกแบนแสดงข้อมูลสถานี' : 'Interactive 3D Globe & Flat Earth station telemetry'}
               </div>
             </div>
           </div>
@@ -192,10 +201,10 @@ export default function CosmicIndex() {
             </div>
             <div>
               <div style={{ fontFamily: "'Orbitron', var(--font-sans), monospace", fontSize: 14, fontWeight: 700, color: isLight ? '#7C3AED' : '#C084FC' }}>
-                NEUTRON MONITOR
+                {isThai ? 'เครื่องตรวจวัดนิวตรอน' : 'NEUTRON MONITOR'}
               </div>
               <div style={{ fontSize: 13, color: isLight ? '#64748B' : '#94A3B8', fontFamily: 'var(--font-mono)', marginTop: 2 }}>
-                Real-time count rate · % Variation multi-station plot
+                {isThai ? 'อัตรานับสด · กราฟเปรียบเทียบ % ความผันผวนหลายสถานี' : 'Real-time count rate · % Variation multi-station plot'}
               </div>
             </div>
           </div>
@@ -235,10 +244,10 @@ export default function CosmicIndex() {
             </div>
             <div>
               <div style={{ fontFamily: "'Orbitron', var(--font-sans), monospace", fontSize: 14, fontWeight: 700, color: isLight ? '#D97706' : '#F59E0B' }}>
-                MAWSON OBSERVATORY
+                {isThai ? 'หอดูดาวมอว์สัน' : 'MAWSON OBSERVATORY'}
               </div>
               <div style={{ fontSize: 13, color: isLight ? '#64748B' : '#94A3B8', fontFamily: 'var(--font-mono)', marginTop: 2 }}>
-                Antarctic station · Counts, Pressure & Tube telemetry
+                {isThai ? 'สถานีแอนตาร์กติกา · อัตรานับ ความกดอากาศ และท่อตรวจวัด' : 'Antarctic station · Counts, Pressure & Tube telemetry'}
               </div>
             </div>
           </div>
@@ -263,10 +272,10 @@ export default function CosmicIndex() {
             margin: 0,
             letterSpacing: 0.5
           }}>
-            FEATURED GLOBAL MONITORING STATIONS
+            {isThai ? 'สถานีตรวจวัดหลักทั่วโลก' : 'FEATURED GLOBAL MONITORING STATIONS'}
           </h2>
           <span style={{ fontSize: 12, color: isLight ? '#64748B' : '#94A3B8', fontFamily: 'var(--font-mono)' }}>
-            Select any station to open telemetry plot
+            {isThai ? 'คลิกเลือกสถานีเพื่อเปิดดูกราฟโทรมาตร' : 'Select any station to open telemetry plot'}
           </span>
         </div>
 
@@ -303,7 +312,7 @@ export default function CosmicIndex() {
                       {st.label} ({st.id})
                     </div>
                     <div style={{ fontSize: 13, color: isLight ? '#475569' : '#CBD5E1', marginBottom: 6, fontFamily: 'var(--font-mono)' }}>
-                      {st.country}
+                      {isThai ? st.countryTh : st.country}
                     </div>
                     <div style={{ fontSize: 12, color: isLight ? '#64748B' : '#94A3B8', fontFamily: 'var(--font-mono)' }}>
                       {st.lat} · {st.lon}
@@ -315,7 +324,7 @@ export default function CosmicIndex() {
                       fontFamily: 'var(--font-mono)',
                       marginTop: 4
                     }}>
-                      Cutoff Rigidity: {st.rc}
+                      {isThai ? 'Cutoff Rigidity' : 'Cutoff Rigidity'}: {st.rc}
                     </div>
                   </div>
                   <ArrowRight

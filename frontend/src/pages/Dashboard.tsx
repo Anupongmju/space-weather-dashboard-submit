@@ -197,9 +197,10 @@ import LeftColumn from '../components/dashboard/LeftColumn'
 import RightColumn from '../components/dashboard/RightColumn'
 import StatusBar from '../components/dashboard/StatusBar'
 import { useTheme } from '../context/ThemeContext'
+import { useTranslation } from 'react-i18next'
 
 // ── Expanding Card ─────────────────────────────────────────────────────────────
-function DataCard({ index, tag, icon, title, sub, desc, path, isActive, onHover, onLeave, navigate }) {
+function DataCard({ index, tag, icon, title, sub, desc, path, isActive, onHover, onLeave, navigate, isThai }) {
   return (
     <div
       className={`glass-card${isActive ? ' active' : ''}`}
@@ -243,7 +244,7 @@ function DataCard({ index, tag, icon, title, sub, desc, path, isActive, onHover,
             {desc}
           </p>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--accent)', fontFamily: 'var(--font-mono)', fontSize: 13, letterSpacing: 2 }}>
-            <span>EXPLORE DATA</span>
+            <span>{isThai ? 'สำรวจข้อมูล' : 'EXPLORE DATA'}</span>
             <div style={{ width: 40, height: 1, background: 'rgba(52,152,219,0.4)' }} />
             <span>→</span>
           </div>
@@ -268,6 +269,8 @@ function DataCard({ index, tag, icon, title, sub, desc, path, isActive, onHover,
 export default function Dashboard() {
   const navigate = useNavigate()
   const { theme } = useTheme()
+  const { i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const isLight = theme === 'light'
   const [activeCard, setActiveCard] = useState(null)
   const [time, setTime] = useState(new Date())
@@ -379,7 +382,7 @@ export default function Dashboard() {
           }}>
             <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#4caf50', boxShadow: '0 0 6px #4caf50' }} />
             <span style={{ fontSize: 10, letterSpacing: 3, color: 'rgba(255,255,255,0.5)', fontFamily: 'var(--font-mono)' }}>
-              REAL-TIME MONITORING
+              {isThai ? 'ระบบติดตามข้อมูลแบบเรียลไทม์' : 'REAL-TIME MONITORING'}
             </span>
           </div>
 
@@ -400,7 +403,7 @@ export default function Dashboard() {
               margin: 0, lineHeight: 1.1,
               fontFamily: 'var(--font-sans)',
             }}>
-              MONITORING
+              {isThai ? 'MONITORING HUB' : 'MONITORING'}
             </h1>
           </div>
 
@@ -410,7 +413,7 @@ export default function Dashboard() {
             letterSpacing: 3, textTransform: 'uppercase',
             fontFamily: 'var(--font-mono)', marginBottom: 16,
           }}>
-            ACE · GOES · COSMIC RAY
+            {isThai ? 'ข้อมูลดาวเทียม ACE · GOES · รังสีคอสมิก' : 'ACE · GOES · COSMIC RAY'}
           </p>
 
           {/* Summary Box (3x2 Grid) */}
@@ -429,7 +432,7 @@ export default function Dashboard() {
             onMouseEnter={e => { e.currentTarget.style.background = 'var(--accent)'; e.currentTarget.style.color = '#424242ff' }}
             onMouseLeave={e => { e.currentTarget.style.background = 'rgba(0,0,0,0.3)'; e.currentTarget.style.color = 'var(--accent)' }}
           >
-            → VIEW LIVE DATA
+            {isThai ? '→ ดูข้อมูลสดทั้งหมด' : '→ VIEW LIVE DATA'}
           </button>
         </div>
 
@@ -464,10 +467,14 @@ export default function Dashboard() {
             borderBottom: isLight ? '1px solid var(--border, rgba(26, 109, 181, 0.15))' : '1px solid rgba(52, 152, 219, 0.15)',
           }}>
             <p style={{ fontFamily: 'var(--font-mono)', fontSize: '13px', color: 'var(--primary, #3498DB)', letterSpacing: '3px', textTransform: 'uppercase', marginBottom: '8px' }}>
-              // SECTION_01 / LIVE SENSOR DATA
+              {isThai ? '// หมวดที่ 01 / ข้อมูลเซนเซอร์สด' : '// SECTION_01 / LIVE SENSOR DATA'}
             </p>
             <h2 style={{ fontFamily: 'var(--font-sans)', fontSize: 'clamp(24px, 3vw, 36px)', fontWeight: '700', color: 'var(--text-primary, #ffffff)', letterSpacing: '-0.025em', margin: 0, lineHeight: '1.1' }}>
-              Live <em style={{ color: 'var(--primary, #3498DB)', fontStyle: 'normal' }}>sensor</em> readings.
+              {isThai ? (
+                <>การอ่านค่า<em style={{ color: 'var(--primary, #3498DB)', fontStyle: 'normal' }}>เซนเซอร์</em>สด</>
+              ) : (
+                <>Live <em style={{ color: 'var(--primary, #3498DB)', fontStyle: 'normal' }}>sensor</em> readings.</>
+              )}
             </h2>
           </div>
           <div className="dashboard-grid">

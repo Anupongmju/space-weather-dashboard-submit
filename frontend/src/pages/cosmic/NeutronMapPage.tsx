@@ -6,7 +6,8 @@ import StationDetailDrawer from '../../components/cosmic/StationDetailDrawer'
 import { NeutronStation, NEUTRON_STATIONS, GLEAveragingWindow } from '../../services/neutronStationsData'
 
 export default function NeutronMapPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const navigate = useNavigate()
   const [selectedStation, setSelectedStation] = useState<NeutronStation | null>(null)
   const [rigidityFilter, setRigidityFilter] = useState<RigidityFilter>('all')
@@ -81,7 +82,7 @@ export default function NeutronMapPage() {
               gap: 5
             }}>
               <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#22C55E', boxShadow: '0 0 6px #22C55E' }} />
-              {activeCount} {t('common.live')} / {totalCount} TOTAL
+              {activeCount} {t('common.live')} / {totalCount} {isThai ? 'ทั้งหมด' : 'TOTAL'}
             </span>
 
             {/* Mode Switcher: Cutoff Rc vs GLE#77 Event (% Increase) */}
@@ -114,6 +115,27 @@ export default function NeutronMapPage() {
               >
                 <span>🟡</span>
                 {t('cosmic.mode_gle77')}
+              </button>
+              <button
+                onClick={() => setMapMode('forbush')}
+                style={{
+                  padding: '4px 10px',
+                  background: mapMode === 'forbush' ? 'rgba(168, 85, 247, 0.22)' : 'transparent',
+                  border: `1px solid ${mapMode === 'forbush' ? '#A855F7' : 'transparent'}`,
+                  color: mapMode === 'forbush' ? '#F3E8FF' : '#94A3B8',
+                  fontFamily: 'monospace',
+                  fontSize: 11.5,
+                  fontWeight: mapMode === 'forbush' ? 800 : 500,
+                  borderRadius: 3,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  transition: 'all 0.15s'
+                }}
+              >
+                <span>📉</span>
+                {t('cosmic.mode_forbush')}
               </button>
               <button
                 onClick={() => setMapMode('rigidity')}
@@ -219,7 +241,82 @@ export default function NeutronMapPage() {
           padding: '6px 16px',
           background: 'rgba(3, 7, 18, 0.6)'
         }}>
-          {mapMode === 'gle77' ? (
+          {mapMode === 'forbush' ? (
+            /* Forbush Decrease % Drop Legend */
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, overflowX: 'auto', scrollbarWidth: 'none' }}>
+              <span style={{
+                fontSize: 11.5,
+                fontFamily: 'monospace',
+                color: '#818CF8',
+                fontWeight: 800,
+                letterSpacing: 0.8,
+                whiteSpace: 'nowrap'
+              }}>
+                {isThai ? 'ปรากฏการณ์ฟอร์บุช (% ลดลง):' : 'FORBUSH DECREASE (% DROP):'}
+              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'nowrap' }}>
+                {[
+                  {
+                    label: t('cosmic.legend_fd_deep'),
+                    desc: 'SOPB, DOMC, SOPO, CALG, OULU, APAT, MAWSON...',
+                    color: '#A855F7',
+                    borderColor: '#F3E8FF',
+                    size: 13
+                  },
+                  {
+                    label: t('cosmic.legend_fd_mod'),
+                    desc: 'KIEL, MOSC, JUNG, ROME, ATHN, BKSN, LMKS...',
+                    color: '#2563EB',
+                    borderColor: '#BFDBFE',
+                    size: 9
+                  },
+                  {
+                    label: t('cosmic.legend_fd_mild'),
+                    desc: 'PSNM (Doi Inthanon -13.17%), CHAC, ICRB, ICRO...',
+                    color: '#06B6D4',
+                    borderColor: '#A5F3FC',
+                    size: 7
+                  },
+                  {
+                    label: t('cosmic.legend_fd_slight'),
+                    desc: '< 10% decrease stations',
+                    color: '#10B981',
+                    borderColor: '#A7F3D0',
+                    size: 5
+                  },
+                  {
+                    label: `🧲 ${t('cosmic.legend_equator')}`,
+                    color: '#F97316',
+                    isLine: true
+                  }
+                ].map(item => (
+                  <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }} title={item.desc}>
+                    {item.isLine ? (
+                      <span style={{ width: 14, height: 2, background: item.color, borderTop: '1px dashed #F97316', boxShadow: `0 0 6px ${item.color}` }} />
+                    ) : (
+                      <span style={{
+                        width: item.size,
+                        height: item.size,
+                        borderRadius: '50%',
+                        background: item.color,
+                        border: `1.5px solid ${item.borderColor}`,
+                        boxShadow: `0 0 6px ${item.color}`,
+                        display: 'inline-block'
+                      }} />
+                    )}
+                    <span style={{
+                      color: item.isLine ? '#FDBA74' : '#E2E8F0',
+                      fontSize: 11.5,
+                      fontFamily: 'monospace',
+                      fontWeight: 700
+                    }}>
+                      {item.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : mapMode === 'gle77' ? (
             /* GLE#77 % Increase Legend */
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, overflowX: 'auto', scrollbarWidth: 'none' }}>
               <span style={{
@@ -305,7 +402,7 @@ export default function NeutronMapPage() {
                 letterSpacing: 0.8,
                 whiteSpace: 'nowrap'
               }}>
-                VERTICAL {t('cosmic.cutoff_rc').toUpperCase()} (Rc):
+                {isThai ? 'ค่าสภาพต้านทานการตัดแนวตั้ง (Rc):' : `VERTICAL ${t('cosmic.cutoff_rc').toUpperCase()} (Rc):`}
               </span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'nowrap' }}>
                 {[
@@ -344,11 +441,15 @@ export default function NeutronMapPage() {
             <span style={{
               fontSize: 11,
               fontFamily: 'monospace',
-              color: mapMode === 'gle77' ? '#FACC15' : '#64748B',
+              color: mapMode === 'forbush' ? '#818CF8' : mapMode === 'gle77' ? '#FACC15' : '#64748B',
               letterSpacing: 0.5,
-              fontWeight: mapMode === 'gle77' ? 700 : 400
+              fontWeight: (mapMode === 'forbush' || mapMode === 'gle77') ? 700 : 400
             }}>
-              {mapMode === 'gle77' ? 'GLE#77 EVENT DATA · MAY 2024' : 'NMDB GLOBAL NETWORK · REAL-TIME'}
+              {mapMode === 'forbush'
+                ? (isThai ? 'ปรากฏการณ์ฟอร์บุช (Forbush Decrease)' : 'FORBUSH DECREASE EVENT')
+                : mapMode === 'gle77'
+                  ? (isThai ? 'ข้อมูลเหตุการณ์ GLE#77 · พ.ค. 2024' : 'GLE#77 EVENT DATA · MAY 2024')
+                  : (isThai ? 'เครือข่ายระดับโลก NMDB · เรียลไทม์' : 'NMDB GLOBAL NETWORK · REAL-TIME')}
             </span>
           </div>
         </div>
@@ -369,6 +470,7 @@ export default function NeutronMapPage() {
       {/* ── STATION DETAIL DRAWER (SLIDES IN WHEN CLICKED) ── */}
       <StationDetailDrawer
         station={selectedStation}
+        mapMode={mapMode}
         onClose={() => setSelectedStation(null)}
         onNavigateToFullTelemetry={handleNavigateToTelemetry}
       />

@@ -44,24 +44,56 @@ def format_date_boundary(date_str: str, is_end: bool = False) -> str:
     if not date_str:
         return ""
     date_str = date_str.strip()
+    if 'T' in date_str or ' ' in date_str:
+        norm = date_str.replace(' ', 'T')
+        if not norm.endswith('Z'):
+            parts = norm.split('T')
+            t_part = parts[1]
+            if len(t_part) == 5:
+                norm += ':00Z'
+            elif len(t_part) == 8:
+                norm += 'Z'
+        return norm
     if len(date_str) >= 10:
         d = date_str[:10]
         return f"{d}T23:59:59Z" if is_end else f"{d}T00:00:00Z"
     return date_str
 
-def get_time_filtered_query(table_name: str, limit: int = 1440, start_date: Optional[str] = None, end_date: Optional[str] = None):
+def get_time_filtered_query(
+    table_name: str,
+    limit: int = 1440,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    flux_type: Optional[str] = "integral",
+    telescope: Optional[str] = "unified"
+):
+    extra_filter = ""
+    if table_name == "goes_proton":
+        extra_filter += " AND SUBSTRING(time_tag, 15, 2) IN ('00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55')"
+        if flux_type == "integral":
+            extra_filter += " AND energy LIKE '>=%%'"
+        elif flux_type == "differential":
+            extra_filter += " AND energy NOT LIKE '>=%%'"
+
+        if telescope == "unified":
+            extra_filter += " AND energy NOT LIKE '%%East%%' AND energy NOT LIKE '%%West%%'"
+        elif telescope == "east":
+            extra_filter += " AND energy LIKE '%%East%%'"
+        elif telescope == "west":
+            extra_filter += " AND energy LIKE '%%West%%'"
+
     if start_date and end_date:
         s = format_date_boundary(start_date, is_end=False)
         e = format_date_boundary(end_date, is_end=True)
         return query(
             f"""SELECT * FROM {table_name} 
-               WHERE time_tag >= %s AND time_tag <= %s
+               WHERE time_tag >= %s AND time_tag <= %s {extra_filter}
                ORDER BY time_tag ASC""",
             (s, e)
         )
 
     now_utc_str = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT23:59:59Z')
-    max_row = query(f"SELECT MAX(time_tag) as max_t FROM {table_name} WHERE time_tag <= %s", (now_utc_str,))
+    max_row = query(f"SELECT MAX(time_tag) as max_t FROM {table_name} WHERE time_tag <= %s {extra_filter}", (now_utc_str,))
     if not max_row or not max_row[0]['max_t']:
         return []
 
@@ -75,7 +107,7 @@ def get_time_filtered_query(table_name: str, limit: int = 1440, start_date: Opti
 
     return query(
         f"""SELECT * FROM {table_name} 
-           WHERE time_tag >= %s AND time_tag <= %s
+           WHERE time_tag >= %s AND time_tag <= %s {extra_filter}
            ORDER BY time_tag ASC""",
         (min_t_str, max_t_str)
     )
@@ -85,10 +117,18 @@ def get_xray(limit: int = 1440, start_date: Optional[str] = None, end_date: Opti
     return get_time_filtered_query("goes_xray", limit, start_date, end_date)
 
 @router.get("/proton")
-async def get_proton(limit: int = 1440, start_date: Optional[str] = None, end_date: Optional[str] = None):
+async def get_proton(
+    limit: int = 1440,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    flux_type: Optional[str] = "integral",
+    telescope: Optional[str] = "unified"
+):
     # ดึงจาก DB ก่อน (run in thread pool เพื่อไม่ block event loop)
     loop = asyncio.get_event_loop()
-    db_result = await loop.run_in_executor(None, get_time_filtered_query, "goes_proton", limit, start_date, end_date)
+    db_result = await loop.run_in_executor(
+        None, get_time_filtered_query, "goes_proton", limit, start_date, end_date, flux_type, telescope
+    )
 
     # ถ้ากำหนด date range และ DB ไม่มีข้อมูล → ลองดึงจาก NC ไฟล์ (ใน thread pool)
     if start_date and end_date and len(db_result) == 0:

@@ -1,0 +1,241 @@
+<mxfile host="65bd71144e" modified="2026-10-06T03:23:00.000Z" agent="Antigravity" version="21.0.0" type="device">
+  
+  <!-- ========================================================================================= -->
+  <!-- TAB 1: BACKEND DATA INGESTION (สองภาษา THAI & ENGLISH) -->
+  <!-- ========================================================================================= -->
+  <diagram id="pipeline-flowchart-bilingual" name="1. Backend Ingestion (ดึงข้อมูลหลังบ้าน)">
+    <mxGraphModel dx="1000" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" background="#0f172a" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- หัวข้อไดอะแกรม (สองภาษา) -->
+        <mxCell id="title1" value="Flowchart: Realtime Data Fetching &amp; Ingestion Pipeline&lt;br&gt;&lt;font style=&quot;font-size: 14px; font-weight: normal; color: #94a3b8;&quot;&gt;ผังกระบวนการดึงข้อมูลและบันทึกลงฐานข้อมูลแบบอัตโนมัติ (FastAPI &amp;amp; Scheduler)&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;fontStyle=1;fontColor=#38bdf8;" vertex="1" parent="1">
+          <mxGeometry x="140" y="15" width="700" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- 1. เริ่มต้น (Start) -->
+        <mxCell id="node_start" value="🟢 เริ่มต้น / Start&lt;br&gt;&lt;b&gt;FastAPI Server Boot&lt;/b&gt;" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#10b981;strokeColor=#059669;fontColor=#ffffff;fontStyle=0;fontSize=13;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="380" y="80" width="220" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- 2. เตรียมฐานข้อมูล -->
+        <mxCell id="node_init_db" value="&lt;b&gt;เตรียมฐานข้อมูล / Init Database&lt;/b&gt;&lt;br&gt;init_db() — สร้างตารางอัตโนมัติ (Create Tables)" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#64748b;fontColor=#f8fafc;shadow=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="360" y="165" width="260" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- 3. รัน Background Threads -->
+        <mxCell id="node_start_threads" value="&lt;b&gt;เริ่ม Background Scheduler&lt;/b&gt;&lt;br&gt;start_scheduler() (รัน Thread คู่ขนาน)" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#64748b;fontColor=#f8fafc;shadow=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="360" y="250" width="260" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- 4. หน่วงเวลารอ 5 นาที (Loop Target) -->
+        <mxCell id="node_sleep" value="⏳ &lt;b&gt;หน่วงเวลารอ 5 นาที / Delay 5 Min&lt;/b&gt;&lt;br&gt;time.sleep(300 วินาที)" style="shape=parallelogram;perimeter=parallelogramPerimeter;whiteSpace=wrap;html=1;fixedSize=1;fillColor=#334155;strokeColor=#94a3b8;fontColor=#e2e8f0;fontStyle=0;shadow=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="360" y="335" width="260" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- 5. สั่งดึงข้อมูล Realtime -->
+        <mxCell id="node_trigger" value="&lt;b&gt;สั่งดึงข้อมูลสด / Trigger Fetch&lt;/b&gt;&lt;br&gt;fetch_realtime() (ACE, GOES, Cosmic, Stereo)" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#64748b;fontColor=#f8fafc;shadow=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="360" y="420" width="260" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- 6. ส่ง HTTP ไปดึงข้อมูล -->
+        <mxCell id="node_http" value="&lt;b&gt;ส่ง HTTP GET ไปภายนอก (Fetch APIs)&lt;/b&gt;&lt;br&gt;NOAA SWPC / เซิร์ฟเวอร์อวกาศ" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#1e1b4b;strokeColor=#818cf8;fontColor=#e0e7ff;shadow=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="355" y="505" width="270" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- 7. ตรวจสอบ HTTP Status -->
+        <mxCell id="node_dec_http" value="เชื่อมต่อสำเร็จ?&lt;br&gt;&lt;b&gt;HTTP 200 OK?&lt;/b&gt;" style="rhombus;whiteSpace=wrap;html=1;fillColor=#2563eb;strokeColor=#1d4ed8;fontColor=#ffffff;fontStyle=0;shadow=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="395" y="590" width="190" height="95" as="geometry" />
+        </mxCell>
+
+        <!-- 7-Fail: Log ข้อผิดพลาด -->
+        <mxCell id="node_err_http" value="&lt;b&gt;บันทึกข้อผิดพลาด / Log Network Error&lt;/b&gt;&lt;br&gt;เน็ตหลุด หรือ API ภายนอก Timeout" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#7f1d1d;strokeColor=#ef4444;fontColor=#fee2e2;shadow=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="690" y="610" width="240" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- 8. แปลงและคัดกรองข้อมูล -->
+        <mxCell id="node_parse" value="&lt;b&gt;แปลงข้อมูล / Parse &amp;amp; Sanitize&lt;/b&gt;&lt;br&gt;แกะ JSON, แปลงค่าตัวเลข, ตัดค่าขยะออก" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#64748b;fontColor=#f8fafc;shadow=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="360" y="715" width="260" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- 9. ตรวจสอบความถูกต้องของข้อมูล -->
+        <mxCell id="node_dec_valid" value="ข้อมูลถูกต้องไหม?&lt;br&gt;&lt;b&gt;Valid &amp;amp; Non-empty?&lt;/b&gt;" style="rhombus;whiteSpace=wrap;html=1;fillColor=#2563eb;strokeColor=#1d4ed8;fontColor=#ffffff;fontStyle=0;shadow=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="395" y="800" width="190" height="95" as="geometry" />
+        </mxCell>
+
+        <!-- 9-Fail: Log ข้อมูลไม่ถูกต้อง -->
+        <mxCell id="node_err_valid" value="&lt;b&gt;เตือนข้อมูลผิดปกติ / Log Warning&lt;/b&gt;&lt;br&gt;ข้ามรอบนี้ ไม่บันทึกลง Database" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#7f1d1d;strokeColor=#ef4444;fontColor=#fee2e2;shadow=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="690" y="820" width="240" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- 10. บันทึกลง Database -->
+        <mxCell id="node_upsert" value="&lt;b&gt;บันทึกลงฐานข้อมูล / SQL Upsert&lt;/b&gt;&lt;br&gt;INSERT INTO tables ... ON CONFLICT" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#312e81;strokeColor=#a78bfa;fontColor=#ffffff;shadow=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="360" y="925" width="260" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- 11. ตรวจสอบการ Commit -->
+        <mxCell id="node_dec_db" value="บันทึกสำเร็จไหม?&lt;br&gt;&lt;b&gt;DB Commit OK?&lt;/b&gt;" style="rhombus;whiteSpace=wrap;html=1;fillColor=#2563eb;strokeColor=#1d4ed8;fontColor=#ffffff;fontStyle=0;shadow=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="395" y="1025" width="190" height="95" as="geometry" />
+        </mxCell>
+
+        <!-- 11-Fail: Rollback DB -->
+        <mxCell id="node_err_db" value="&lt;b&gt;ยกเลิกการเขียน / Rollback Transaction&lt;/b&gt;&lt;br&gt;บันทึก Log ข้อผิดพลาดของฐานข้อมูล" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#7f1d1d;strokeColor=#ef4444;fontColor=#fee2e2;shadow=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="690" y="1045" width="240" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- 12. สำเร็จ และ Self-Ping -->
+        <mxCell id="node_success" value="&lt;b&gt;สำเร็จ / Commit Transaction&lt;/b&gt;&lt;br&gt;ยิง Self-Ping เลี้ยงเซิร์ฟเวอร์ Cloud (ping_self)" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#065f46;strokeColor=#10b981;fontColor=#ecfdf5;shadow=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="360" y="1150" width="260" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- เส้นทางพร้อมหัวลูกศร (Directed Edges) -->
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#64748b;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="node_start" target="node_init_db" />
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#64748b;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="node_init_db" target="node_start_threads" />
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#64748b;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="node_start_threads" target="node_sleep" />
+        <mxCell id="e4" value="ครบ 5 นาที / Timer Fires" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#38bdf8;strokeWidth=2;fontColor=#7dd3fc;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="node_sleep" target="node_trigger" />
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#64748b;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="node_trigger" target="node_http" />
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#64748b;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="node_http" target="node_dec_http" />
+        <mxCell id="e7_no" value="❌ ล้มเหลว / No" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#ef4444;strokeWidth=2;fontColor=#f87171;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="node_dec_http" target="node_err_http" />
+        <mxCell id="e7_yes" value="✅ สำเร็จ / Yes (200)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#10b981;strokeWidth=2;fontColor=#34d399;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="node_dec_http" target="node_parse" />
+        <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#64748b;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="node_parse" target="node_dec_valid" />
+        <mxCell id="e9_no" value="❌ ผิดพลาด / Invalid" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#ef4444;strokeWidth=2;fontColor=#f87171;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="node_dec_valid" target="node_err_valid" />
+        <mxCell id="e9_yes" value="✅ ถูกต้อง / Valid" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#10b981;strokeWidth=2;fontColor=#34d399;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="node_dec_valid" target="node_upsert" />
+        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#64748b;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="node_upsert" target="node_dec_db" />
+        <mxCell id="e11_no" value="❌ ผิดพลาด / Error" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#ef4444;strokeWidth=2;fontColor=#f87171;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="node_dec_db" target="node_err_db" />
+        <mxCell id="e11_yes" value="✅ สำเร็จ / Success" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#10b981;strokeWidth=2;fontColor=#34d399;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="node_dec_db" target="node_success" />
+        
+        <!-- เส้น Loop วนกลับไปรอ 5 นาที -->
+        <mxCell id="loop_success" value="วนลูป / Next Cycle Loop" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#38bdf8;strokeWidth=2;dashed=1;fontColor=#7dd3fc;fontSize=11;exitX=0;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="node_success" target="node_sleep">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="180" y="1177" /><mxPoint x="180" y="362" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="loop_err1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#ef4444;strokeWidth=2;dashed=1;exitX=1;exitY=0.5;entryX=1;entryY=0.25;" edge="1" parent="1" source="node_err_http" target="node_sleep">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="950" y="637" /><mxPoint x="950" y="348" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="loop_err2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#ef4444;strokeWidth=2;dashed=1;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="node_err_valid" target="node_sleep">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="950" y="847" /><mxPoint x="950" y="362" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="loop_err3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#ef4444;strokeWidth=2;dashed=1;exitX=1;exitY=0.5;entryX=1;entryY=0.75;" edge="1" parent="1" source="node_err_db" target="node_sleep">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="950" y="1072" /><mxPoint x="950" y="375" /></Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <!-- ========================================================================================= -->
+  <!-- TAB 2: FRONTEND CHART RENDER (สองภาษา THAI & ENGLISH) -->
+  <!-- ========================================================================================= -->
+  <diagram id="frontend-flowchart-bilingual" name="2. Frontend Render (แสดงผลกราฟหน้าบ้าน)">
+    <mxGraphModel dx="1000" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" background="#0f172a" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- หัวข้อไดอะแกรม (สองภาษา) -->
+        <mxCell id="fe_title" value="Flowchart: Frontend User Request &amp;amp; Chart Rendering Flow&lt;br&gt;&lt;font style=&quot;font-size: 14px; font-weight: normal; color: #94a3b8;&quot;&gt;ผังการทำงานฝั่งผู้ใช้ การขอข้อมูล และการวาดกราฟแบบเรียลไทม์ (React UI)&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;fontStyle=1;fontColor=#34d399;" vertex="1" parent="1">
+          <mxGeometry x="140" y="15" width="700" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- 1. เริ่มต้น -->
+        <mxCell id="fe_start" value="🟢 เริ่มต้น / Start&lt;br&gt;&lt;b&gt;ผู้ใช้เปิดหน้าเว็บ (Navigates to Page)&lt;/b&gt;" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#10b981;strokeColor=#059669;fontColor=#ffffff;fontStyle=0;fontSize=13;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="375" y="80" width="230" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- 2. อ่านค่า Route / URL -->
+        <mxCell id="fe_route" value="&lt;b&gt;อ่านค่า URL &amp;amp; ตัวกรอง (Read Route)&lt;/b&gt;&lt;br&gt;เช่น range=24h, ดาวเทียม ACE หรือ GOES" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#64748b;fontColor=#f8fafc;shadow=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="360" y="165" width="260" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- 3. ตรวจสอบ Cache -->
+        <mxCell id="fe_dec_cache" value="มีข้อมูลจำอยู่ใน Cache?&lt;br&gt;&lt;b&gt;Data Cached in State?&lt;/b&gt;" style="rhombus;whiteSpace=wrap;html=1;fillColor=#2563eb;strokeColor=#1d4ed8;fontColor=#ffffff;fontStyle=0;shadow=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="395" y="250" width="190" height="95" as="geometry" />
+        </mxCell>
+
+        <!-- 3-Hit: วาดทันทีจาก Cache -->
+        <mxCell id="fe_render_cache" value="&lt;b&gt;วาดกราฟทันที / Fast Cache Render&lt;/b&gt;&lt;br&gt;แสดงผลจากหน่วยความจำ ไม่ต้องโหลดใหม่" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#065f46;strokeColor=#10b981;fontColor=#ecfdf5;shadow=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="80" y="270" width="240" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- 4. แสดง Spinner โหลด -->
+        <mxCell id="fe_spinner" value="&lt;b&gt;แสดงตัวหมุนโหลด / Loading State&lt;/b&gt;&lt;br&gt;Loading Spinner หรือ โครงร่าง Skeleton" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#64748b;fontColor=#f8fafc;shadow=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="360" y="375" width="260" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- 5. ยิง HTTP GET ไปหลังบ้าน -->
+        <mxCell id="fe_api_call" value="&lt;b&gt;ยิงคำขอ HTTP GET /api/...&lt;/b&gt;&lt;br&gt;Axios / Fetch ดึงข้อมูลจาก FastAPI Server" style="shape=parallelogram;perimeter=parallelogramPerimeter;whiteSpace=wrap;html=1;fixedSize=1;fillColor=#1e1b4b;strokeColor=#818cf8;fontColor=#e0e7ff;shadow=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="360" y="460" width="260" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- 6. เช็ค Response จาก Server -->
+        <mxCell id="fe_dec_status" value="เซิร์ฟเวอร์ตอบกลับ?&lt;br&gt;&lt;b&gt;HTTP Status 200 OK?&lt;/b&gt;" style="rhombus;whiteSpace=wrap;html=1;fillColor=#2563eb;strokeColor=#1d4ed8;fontColor=#ffffff;fontStyle=0;shadow=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="395" y="545" width="190" height="95" as="geometry" />
+        </mxCell>
+
+        <!-- 6-Fail: แจ้งเตือน Error -->
+        <mxCell id="fe_show_error" value="&lt;b&gt;แสดงกล่องเตือน / Error Toast&lt;/b&gt;&lt;br&gt;พร้อมปุ่ม 'กดลองใหม่' (Retry Button)" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#7f1d1d;strokeColor=#ef4444;fontColor=#fee2e2;shadow=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="690" y="565" width="230" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- 7. แปลงผลลัพธ์ JSON -->
+        <mxCell id="fe_parse_res" value="&lt;b&gt;แปลงผลลัพธ์ / Parse JSON Data&lt;/b&gt;&lt;br&gt;เตรียมชุดข้อมูลตัวเลขและเวลา (Data Series)" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#64748b;fontColor=#f8fafc;shadow=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="360" y="670" width="260" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- 8. เช็คว่ามีข้อมูลไหม -->
+        <mxCell id="fe_dec_empty" value="ชุดข้อมูลว่างเปล่า?&lt;br&gt;&lt;b&gt;Data Array Empty?&lt;/b&gt;" style="rhombus;whiteSpace=wrap;html=1;fillColor=#2563eb;strokeColor=#1d4ed8;fontColor=#ffffff;fontStyle=0;shadow=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="395" y="755" width="190" height="95" as="geometry" />
+        </mxCell>
+
+        <!-- 8-Empty: แสดง Empty View -->
+        <mxCell id="fe_empty_view" value="&lt;b&gt;แสดงสถานะว่าง / Empty State&lt;/b&gt;&lt;br&gt;แจ้งเตือน 'ไม่มีข้อมูลในช่วงเวลานี้'" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#334155;strokeColor=#94a3b8;fontColor=#e2e8f0;shadow=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="690" y="775" width="230" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- 9. วาดกราฟ -->
+        <mxCell id="fe_render_chart" value="&lt;b&gt;วาดกราฟ / Render Interactive Chart&lt;/b&gt;&lt;br&gt;แสดงกราฟเส้น/เกจ (Plotly / Recharts)" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#065f46;strokeColor=#10b981;fontColor=#ecfdf5;shadow=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="360" y="880" width="260" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- 10. สิ้นสุด -->
+        <mxCell id="fe_end" value="🛑 สิ้นสุด / End&lt;br&gt;&lt;b&gt;UI พร้อมใช้งาน (Interactive Ready)&lt;/b&gt;" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#64748b;strokeColor=#475569;fontColor=#ffffff;fontStyle=0;fontSize=13;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="385" y="990" width="210" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- เส้นเชื่อมต่อพร้อมหัวลูกศร -->
+        <mxCell id="fe_a1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#64748b;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="fe_start" target="fe_route" />
+        <mxCell id="fe_a2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#64748b;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="fe_route" target="fe_dec_cache" />
+        <mxCell id="fe_a3_yes" value="✅ มีใน Cache / Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#10b981;strokeWidth=2;fontColor=#34d399;fontSize=11;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="fe_dec_cache" target="fe_render_cache" />
+        <mxCell id="fe_a3_no" value="❌ ไม่มี / No" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#64748b;strokeWidth=2;fontColor=#94a3b8;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="fe_dec_cache" target="fe_spinner" />
+        <mxCell id="fe_a4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#64748b;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="fe_spinner" target="fe_api_call" />
+        <mxCell id="fe_a5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#64748b;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="fe_api_call" target="fe_dec_status" />
+        <mxCell id="fe_a6_no" value="❌ ล้มเหลว / Error" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#ef4444;strokeWidth=2;fontColor=#f87171;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="fe_dec_status" target="fe_show_error" />
+        <mxCell id="fe_a6_yes" value="✅ สำเร็จ / 200 OK" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#10b981;strokeWidth=2;fontColor=#34d399;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="fe_dec_status" target="fe_parse_res" />
+        <mxCell id="fe_a7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#64748b;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="fe_parse_res" target="fe_dec_empty" />
+        <mxCell id="fe_a8_yes" value="⚠️ ว่างเปล่า / Empty" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#eab308;strokeWidth=2;fontColor=#fde047;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="fe_dec_empty" target="fe_empty_view" />
+        <mxCell id="fe_a8_no" value="📊 มีข้อมูล / Has Data" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#10b981;strokeWidth=2;fontColor=#34d399;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="fe_dec_empty" target="fe_render_chart" />
+        <mxCell id="fe_a9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#64748b;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="fe_render_chart" target="fe_end" />
+        <mxCell id="fe_a_cache_end" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#10b981;strokeWidth=2;dashed=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="fe_render_cache" target="fe_end">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="200" y="1017" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="fe_a_err_end" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#ef4444;strokeWidth=2;dashed=1;exitX=0.5;exitY=1;entryX=1;entryY=0.25;" edge="1" parent="1" source="fe_show_error" target="fe_end">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="805" y="1004" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="fe_a_empty_end" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#94a3b8;strokeWidth=2;dashed=1;exitX=0.5;exitY=1;entryX=1;entryY=0.75;" edge="1" parent="1" source="fe_empty_view" target="fe_end">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="805" y="1031" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="fe_a_retry" value="กดปุ่ม Retry ยิงใหม่" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;strokeColor=#f59e0b;strokeWidth=2;dashed=1;fontColor=#fbbf24;fontSize=11;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="fe_show_error" target="fe_api_call">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="950" y="592" /><mxPoint x="950" y="487" /></Array></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+</mxfile>

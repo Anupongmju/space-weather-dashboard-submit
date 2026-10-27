@@ -105,7 +105,8 @@ export default React.memo(function OrbitBackground() {
   const thailandRef = useRef(null)
   const l1SatRef = useRef(null)
   const currentAngleRef = useRef(0)
-  const goesSatRef = useRef<SVGGElement | null>(null)
+  const goes19SatRef = useRef<SVGGElement | null>(null)
+  const goes18SatRef = useRef<SVGGElement | null>(null)
   const issSatRef = useRef<SVGGElement | null>(null)
   const lroRef = useRef<SVGGElement | null>(null)
   const change7Ref = useRef<SVGGElement | null>(null)
@@ -274,24 +275,27 @@ export default React.memo(function OrbitBackground() {
       const t = Date.now() / 1000;
       const speed = 0.08;
       const phaseOffset = Math.PI;
-      const angle = -t * speed + phaseOffset; // ลบ = หมุนทวนเข็มนาฬิกา (CCW)
+      // GOES-East (GOES-19 at 75.2° W) and GOES-West (GOES-18 at 137.2° W)
+      // Angular separation along geostationary orbit: 137.2° - 75.2° = 62.0° (~1.0821 rad)
+      const SEPARATION_RAD = (62.0 * Math.PI) / 180;
       const rx = 190;
       const ry = 190;
-      const x = EARTH_X + rx * Math.cos(angle);
-      const y = CY + ry * Math.sin(angle);
 
-      if (goesSatRef.current) {
-        // คำนวณมุมที่ดาวเทียมต้องหันเข้าหาโลก
-        // atan2 ให้มุมจากดาวเทียม → โลก ในหน่วยเรเดียน
+      const angle19 = -t * speed + phaseOffset; // CCW orbit
+      const angle18 = angle19 + SEPARATION_RAD;
+
+      const updateSat = (el: SVGGElement | null, ang: number) => {
+        if (!el) return;
+        const x = EARTH_X + rx * Math.cos(ang);
+        const y = CY + ry * Math.sin(ang);
         const toEarthAngle = Math.atan2(CY - y, EARTH_X - x);
-        // Antenna อยู่ที่ -Y (ชี้ขึ้น) ในพิกัดท้องถิ่น → +90° เพื่อจัด alignment
         const rotateDeg = (toEarthAngle * 180) / Math.PI + 90;
+        el.setAttribute('transform', `translate(${x}, ${y}) rotate(${rotateDeg})`);
+      };
 
-        goesSatRef.current.setAttribute(
-          'transform',
-          `translate(${x}, ${y}) rotate(${rotateDeg})`
-        );
-      }
+      updateSat(goes19SatRef.current, angle19);
+      updateSat(goes18SatRef.current, angle18);
+
       animationFrameId = requestAnimationFrame(animateGoes);
     };
     animateGoes();
@@ -339,7 +343,7 @@ export default React.memo(function OrbitBackground() {
       const speed = 0.2;
       const phaseOffset = Math.PI * 1.5;
       const angle = -t * speed + phaseOffset; // ลบ = หมุนทวนเข็มนาฬิกา (CCW)
-      const r = 80; // orbit radius from Moon center (Moon radius = 35px)
+      const r = 58; // orbit radius from Moon center (Moon radius = 35px)
       const x = r * Math.cos(angle);
       const y = r * Math.sin(angle);
 
@@ -365,8 +369,8 @@ export default React.memo(function OrbitBackground() {
       const phaseOffset = Math.PI * 0.8;
       const angle = -t * speed + phaseOffset; // ลบ = หมุนทวนเข็มนาฬิกา (CCW)
 
-      const rx = 55;
-      const ry = 105;
+      const rx = 48;
+      const ry = 72;
       const tiltRad = (-35 * Math.PI) / 180; // -35 degrees inclination tilt
 
       const x0 = rx * Math.cos(angle);
@@ -478,8 +482,8 @@ export default React.memo(function OrbitBackground() {
   const MARS_Y = 270;
   const MARS_R = 48;
   const SUN_X = -100;
-  const MOON_RX = 380;
-  const MOON_RY = 220;
+  const MOON_RX = 300;
+  const MOON_RY = 240;
   const ACE_X = EARTH_X - 600;
 
   return (
@@ -858,8 +862,8 @@ export default React.memo(function OrbitBackground() {
             <text x="6" y="3" fill="rgba(0, 229, 255, 0.95)" fontSize="9" fontFamily="monospace" fontWeight="bold">THAI</text>
           </g>
 
-          {/* GOES Satellite — detailed design */}
-          <g ref={goesSatRef}>
+          {/* GOES-19 Satellite (East: 75.2° W) — detailed design */}
+          <g ref={goes19SatRef}>
             {/* Glow halo */}
             <circle cx="0" cy="0" r="12" fill="rgba(0,229,255,0.08)" />
 
@@ -900,9 +904,57 @@ export default React.memo(function OrbitBackground() {
             </circle>
 
             {/* Label */}
-            <text x="0" y="18" fill="rgba(0,229,255,0.85)" fontSize="7" fontFamily="monospace"
-              fontWeight="bold" textAnchor="middle" letterSpacing="1">
-              GOES
+            <text x="0" y="18" fill="rgba(0,229,255,0.9)" fontSize="6.5" fontFamily="monospace"
+              fontWeight="bold" textAnchor="middle" letterSpacing="0.8">
+              GOES-19
+            </text>
+          </g>
+
+          {/* GOES-18 Satellite (West: 137.2° W, ~62° apart) — detailed design */}
+          <g ref={goes18SatRef}>
+            {/* Glow halo */}
+            <circle cx="0" cy="0" r="12" fill="rgba(56,189,248,0.08)" />
+
+            {/* Solar panel — left */}
+            <rect x="-26" y="-2" width="14" height="8" rx="1"
+              fill="url(#goesSolarPanel)" stroke="rgba(56,189,248,0.6)" strokeWidth="0.5" />
+            {/* Solar panel dividers — left */}
+            <line x1="-22" y1="-2" x2="-22" y2="6" stroke="rgba(56,189,248,0.5)" strokeWidth="0.5" />
+            <line x1="-18" y1="-2" x2="-18" y2="6" stroke="rgba(56,189,248,0.5)" strokeWidth="0.5" />
+
+            {/* Solar panel — right */}
+            <rect x="12" y="-2" width="14" height="8" rx="1"
+              fill="url(#goesSolarPanel)" stroke="rgba(56,189,248,0.6)" strokeWidth="0.5" />
+            {/* Solar panel dividers — right */}
+            <line x1="16" y1="-2" x2="16" y2="6" stroke="rgba(56,189,248,0.5)" strokeWidth="0.5" />
+            <line x1="20" y1="-2" x2="20" y2="6" stroke="rgba(56,189,248,0.5)" strokeWidth="0.5" />
+
+            {/* Body connection arms */}
+            <line x1="-12" y1="2" x2="-26" y2="2" stroke="rgba(200,220,255,0.5)" strokeWidth="1" />
+            <line x1="12" y1="2" x2="26" y2="2" stroke="rgba(200,220,255,0.5)" strokeWidth="1" />
+
+            {/* Main satellite body */}
+            <rect x="-12" y="-6" width="24" height="14" rx="2"
+              fill="url(#goesSatBody)" stroke="rgba(180,210,255,0.7)" strokeWidth="0.8" />
+            {/* Body surface detail */}
+            <rect x="-10" y="-4" width="20" height="3" rx="1" fill="rgba(255,255,255,0.06)" />
+            <rect x="-10" y="1" width="20" height="3" rx="1" fill="rgba(255,255,255,0.04)" />
+
+            {/* Antenna dish */}
+            <ellipse cx="0" cy="-10" rx="6" ry="3" fill="none"
+              stroke="rgba(200,230,255,0.8)" strokeWidth="0.8" />
+            <line x1="0" y1="-7" x2="0" y2="-6" stroke="rgba(200,230,255,0.7)" strokeWidth="0.8" />
+
+            {/* Signal pulse from antenna (offset timing for natural asynchronous telemetry pulse) */}
+            <circle cx="0" cy="-10" r="4" fill="none" stroke="rgba(56,189,248,0.6)" strokeWidth="0.5">
+              <animate attributeName="r" values="4;14" dur="2.5s" begin="0.8s" repeatCount="indefinite" />
+              <animate attributeName="opacity" values="0.6;0" dur="2.5s" begin="0.8s" repeatCount="indefinite" />
+            </circle>
+
+            {/* Label */}
+            <text x="0" y="18" fill="rgba(56,189,248,0.9)" fontSize="6.5" fontFamily="monospace"
+              fontWeight="bold" textAnchor="middle" letterSpacing="0.8">
+              GOES-18
             </text>
           </g>
 
@@ -1034,7 +1086,7 @@ export default React.memo(function OrbitBackground() {
 
           {/* LRO orbit ring around Moon */}
           <circle
-            cx="0" cy="0" r="80"
+            cx="0" cy="0" r="58"
             fill="none"
             stroke="rgba(255,200,80,0.2)"
             strokeWidth="1"
@@ -1089,7 +1141,7 @@ export default React.memo(function OrbitBackground() {
           <g transform="rotate(-35)">
             <ellipse
               cx="0" cy="0"
-              rx="55" ry="105"
+              rx="48" ry="72"
               fill="none"
               stroke="rgba(255, 77, 77, 0.21)"
               strokeWidth="1"

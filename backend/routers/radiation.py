@@ -22,9 +22,10 @@ def query(sql, params=()):
 def format_date_boundary(date_str: str, is_end: bool = False) -> str:
     if not date_str:
         return ""
-    date_str = date_str.strip().replace('T', ' ')
-    if len(date_str) == 10:
-        return f"{date_str} 23:59:59" if is_end else f"{date_str} 00:00:00"
+    date_str = date_str.strip()
+    if len(date_str) >= 10:
+        d = date_str[:10]
+        return f"{d}T23:59:59Z" if is_end else f"{d}T00:00:00Z"
     return date_str
 
 def get_time_filtered_query(table_name: str, limit: int = 1440, start_date: Optional[str] = None, end_date: Optional[str] = None):

@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import ReactECharts from 'echarts-for-react'
 import { fetchAndSaveGoesWind, loadGoesWind } from '../../services/goesService'
 import StatusBadge from '../../components/ui/StatusBadge'
@@ -16,6 +17,8 @@ import { formatUTCTime } from '../../utils/formatters'
 import { createTimeAxisLabel, getMidnightTimestamps, getMidnightDividerMarkLines, combineMarkLines, getTimeDomain } from '../../utils/chartHelpers'
 
 export default function SolarWind() {
+  const { t, i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const { theme } = useTheme()
   const isLight = theme === 'light'
 
@@ -347,7 +350,7 @@ export default function SolarWind() {
             margin: 0,
             letterSpacing: -0.5
           }}>
-            GOES / SOLAR WIND PLASMA
+            {isThai ? 'พลาสมาลมสุริยะ (GOES SOLAR WIND)' : 'GOES / SOLAR WIND PLASMA'}
           </h1>
           <p style={{
             color: isLight ? '#475569' : '#CBD5E1',
@@ -355,13 +358,15 @@ export default function SolarWind() {
             margin: '6px 0 0',
             fontFamily: 'var(--font-mono)'
           }}>
-            Real-Time Solar Wind Density, Speed &amp; Temperature (GOES &amp; DSCOVR Observatories)
+            {isThai
+              ? 'ความหนาแน่น ความเร็ว และอุณหภูมิลมสุริยะแบบเรียลไทม์ (หอดูดาว GOES & DSCOVR)'
+              : 'Real-Time Solar Wind Density, Speed & Temperature (GOES & DSCOVR Observatories)'}
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           {panLoading && (
             <span style={{ fontSize: 14.5, color: isLight ? '#D97706' : '#F59E0B', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-              ◀ LOADING HISTORICAL DATA...
+              {isThai ? '◀ กำลังโหลดข้อมูลย้อนหลัง...' : '◀ LOADING HISTORICAL DATA...'}
             </span>
           )}
           <StatusBadge status={data.length ? 'normal' : 'offline'} />
@@ -374,7 +379,7 @@ export default function SolarWind() {
               cursor: fetching ? 'not-allowed' : 'pointer', opacity: fetching ? 0.6 : 1
             }}
           >
-            {fetching ? 'FETCHING...' : 'REFRESH'}
+            {fetching ? (isThai ? 'กำลังดึง...' : 'FETCHING...') : (isThai ? 'รีเฟรช' : 'REFRESH')}
           </button>
         </div>
       </div>
@@ -394,7 +399,7 @@ export default function SolarWind() {
       {/* Main Multi-Grid Chart Block */}
       {loading ? <LoadingSpinner /> : (
         <Card
-          title="GOES SOLAR WIND PLASMA METRICS (REAL-TIME)"
+          title={isThai ? "ข้อมูลพลาสมาลมสุริยะ GOES (เรียลไทม์)" : "GOES SOLAR WIND PLASMA METRICS (REAL-TIME)"}
           style={{
             marginBottom: 20,
             background: isLight ? '#FFFFFF' : undefined,
@@ -405,7 +410,7 @@ export default function SolarWind() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               {panLoading && (
                 <span style={{ fontSize: 14, color: isLight ? '#D97706' : '#F59E0B', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-                  ◀ LOADING HISTORICAL DATA...
+                  {isThai ? '◀ กำลังโหลดข้อมูลย้อนหลัง...' : '◀ LOADING HISTORICAL DATA...'}
                 </span>
               )}
               {/* ── Trend Line Toolbar ── */}
@@ -416,7 +421,9 @@ export default function SolarWind() {
                     color: pendingP1 ? (isLight ? '#D97706' : '#FBBF24') : (isLight ? '#7C3AED' : '#A78BFA'),
                     fontWeight: 700, letterSpacing: 0.3,
                   }}>
-                    {pendingP1 ? '● P1 SET — CLICK P2' : '○ CLICK P1 ON ANY CHART'}
+                    {pendingP1
+                      ? (isThai ? '● กำหนด P1 แล้ว — คลิก P2' : '● P1 SET — CLICK P2')
+                      : (isThai ? '○ คลิก P1 บนกราฟใดก็ได้' : '○ CLICK P1 ON ANY CHART')}
                   </span>
                 )}
                 <button
@@ -432,7 +439,7 @@ export default function SolarWind() {
                     transition: 'all 0.2s', borderRadius: 4,
                   }}
                 >
-                  {drawingMode ? '╱ DRAWING ON' : '╱ DRAW LINE'}
+                  {drawingMode ? (isThai ? '╱ กำลังวาดเส้น' : '╱ DRAWING ON') : (isThai ? '╱ วาดเส้นแนวโน้ม' : '╱ DRAW LINE')}
                 </button>
                 {lines.length > 0 && (
                   <button
@@ -445,7 +452,7 @@ export default function SolarWind() {
                       cursor: 'pointer', letterSpacing: 0.5, borderRadius: 4,
                     }}
                   >
-                    CLEAR ({lines.length})
+                    {isThai ? `ล้างเส้น (${lines.length})` : `CLEAR (${lines.length})`}
                   </button>
                 )}
               </div>
@@ -607,10 +614,10 @@ export default function SolarWind() {
         onTabChange={setActiveTab}
         accentColor={isLight ? '#D97706' : '#F59E0B'}
         tabs={[
-          { id: 'usage', label: '01. USAGE (การใช้งาน)' },
-          { id: 'impacts', label: '02. IMPACTS (ผลกระทบ)' },
-          { id: 'details', label: '03. DETAILS (ข้อมูลอุปกรณ์)' },
-          { id: 'credits', label: '04. DATA SOURCE & CREDITS (แหล่งข้อมูล)' }
+          { id: 'usage', label: t('guide_tabs.usage') },
+          { id: 'impacts', label: t('guide_tabs.impacts') },
+          { id: 'details', label: t('guide_tabs.details') },
+          { id: 'credits', label: t('guide_tabs.credits') }
         ]}
       >
         {activeTab === 'usage' && (

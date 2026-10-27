@@ -54,11 +54,12 @@ export interface NeutronStationItem {
 }
 
 export const POPULAR_STATIONS: NeutronStationItem[] = [
+  { id: 'PSNM', label: 'Princess Sirindhorn (PSNM)', country: 'Thailand' },
+  { id: 'MAWSON', label: 'Mawson (MAWSON)', country: 'Antarctica' },
   { id: 'OULU', label: 'Oulu (OULU)', country: 'Finland' },
   { id: 'SOPO', label: 'South Pole (SOPO)', country: 'Antarctica' },
   { id: 'KIEL2', label: 'Kiel (KIEL2)', country: 'Germany' },
   { id: 'JUNG', label: 'Jungfraujoch (JUNG)', country: 'Switzerland' },
-  { id: 'MAWSON', label: 'Mawson (MAWSON)', country: 'Antarctica' },
   { id: 'CALG', label: 'Calgary (CALG)', country: 'Canada' },
   { id: 'NEWK', label: 'Newark (NEWK)', country: 'USA' },
   { id: 'ROME', label: 'Rome (ROME)', country: 'Italy' },

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import OrbitBackground from '../components/space/OrbitBackground'
 
 // ── Animated Counter Hook ──────────────────────────────────────────────────
@@ -21,7 +22,7 @@ function useCounter(target: number, duration = 1800, start = false) {
 }
 
 // ── Data ───────────────────────────────────────────────────────────────────
-const DATA_SOURCES = [
+const DATA_SOURCES_EN = [
   {
     name: 'NOAA SWPC',
     full: 'Space Weather Prediction Center',
@@ -72,16 +73,76 @@ const DATA_SOURCES = [
   },
 ]
 
-const TECH_STACK = [
+const DATA_SOURCES_TH = [
+  {
+    name: 'NOAA SWPC',
+    full: 'ศูนย์พยากรณ์สภาพอวกาศ สหรัฐอเมริกา',
+    desc: 'แหล่งข้อมูลหลักสำหรับเตือนภัยพายุแม่เหล็กโลก ข้อมูลการปะทุของดวงอาทิตย์ และพยากรณ์ล่วงหน้า 3 วัน',
+    url: 'https://www.swpc.noaa.gov/',
+    color: '#3498DB',
+    tags: ['ดัชนี Kp', 'เตือนภัย', 'พยากรณ์'],
+  },
+  {
+    name: 'ACE / DSCOVR',
+    full: 'ดาวเทียมสำรวจส่วนประกอบขั้นสูง และ DSCOVR',
+    desc: 'การวัดค่าพลาสมาลมสุริยะ สนามแม่เหล็กระหว่างดาวเคราะห์ และอนุภาคพลังงานสูงแบบสด ณ จุด L1',
+    url: 'https://www.swpc.noaa.gov/products/ace-real-time-solar-wind',
+    color: '#3b82f6',
+    tags: ['SWEPAM', 'MAG', 'EPAM', 'SIS'],
+  },
+  {
+    name: 'GOES Network',
+    full: 'เครือข่ายดาวเทียมอุตุนิยมวิทยาวงโคจรค้างฟ้า',
+    desc: 'ฟลักซ์รังสีเอ็กซ์ ฟลักซ์โปรตอนและอิเล็กตรอน และสนามแม่เหล็กระดับวงโคจรค้างฟ้า (GOES-16/18)',
+    url: 'https://www.swpc.noaa.gov/products/goes-x-ray-flux',
+    color: '#22c55e',
+    tags: ['XRS', 'โปรตอน', 'อิเล็กตรอน', 'แมกนีโตมิเตอร์'],
+  },
+  {
+    name: 'NASA JPL Horizons',
+    full: 'ระบบพลวัตระบบสุริยะ ห้องปฏิบัติการขับเคลื่อนไอพ่น NASA',
+    desc: 'ข้อมูลเอเฟเมอริสความแม่นยำสูง สำหรับคำนวณตำแหน่งดวงจันทร์และกลศาสตร์วงโคจรแบบเรียลไทม์',
+    url: 'https://ssd.jpl.nasa.gov/horizons/',
+    color: '#a78bfa',
+    tags: ['เอเฟเมอริส', 'พิกัดดวงจันทร์', 'วงโคจร'],
+  },
+  {
+    name: 'สถานีรังสีคอสมิก',
+    full: 'เครือข่ายสถานีตรวจวัดนิวตรอนภาคพื้นดิน (NMDB)',
+    desc: 'อัตราการนับอนุภาคนิวตรอนภาคพื้นดิน ความกดอากาศ และการติดตามรังสีคอสมิกจากกาแล็กซี',
+    url: '#',
+    color: '#06b6d4',
+    tags: ['อัตรานับนิวตรอน', 'ความกดอากาศ', 'การกระเจิง'],
+  },
+  {
+    name: 'NASA SDO',
+    full: 'หอสังเกตการณ์พลวัตสุริยะ (Solar Dynamics Observatory)',
+    desc: 'ภาพถ่ายดวงอาทิตย์ความยาวคลื่น 304Å EUV แสดงโครงสร้างโคโรนาและกิจกรรมบนชั้นบรรยากาศดวงอาทิตย์',
+    url: 'https://sdo.gsfc.nasa.gov/',
+    color: '#f59e0b',
+    tags: ['EUV 304Å', 'ภาพถ่ายสด', 'โคโรนา'],
+  },
+]
+
+const TECH_STACK_EN = [
   { name: 'React + Vite', role: 'Frontend Framework', icon: '⚛' },
   { name: 'TypeScript', role: 'Type Safety', icon: '🔷' },
   { name: 'SVG Canvas', role: 'Orbit Visualization', icon: '🌐' },
-  { name: 'Recharts', role: 'Data Visualization', icon: '📊' },
+  { name: 'ECharts & Recharts', role: 'Data Visualization', icon: '📊' },
   { name: 'React Router', role: 'Client Routing', icon: '🔗' },
-  { name: 'WebSocket', role: 'Real-Time Data', icon: '⚡' },
+  { name: 'FastAPI + Postgres', role: 'Backend & Timeseries DB', icon: '⚡' },
 ]
 
-const TEAM = [
+const TECH_STACK_TH = [
+  { name: 'React + Vite', role: 'เฟรมเวิร์กส่วนหน้า', icon: '⚛' },
+  { name: 'TypeScript', role: 'ความปลอดภัยของชนิดข้อมูล', icon: '🔷' },
+  { name: 'SVG Canvas', role: 'การจำลองวงโคจร 3D', icon: '🌐' },
+  { name: 'ECharts & Recharts', role: 'กราฟวิเคราะห์ข้อมูลทางวิทยาศาสตร์', icon: '📊' },
+  { name: 'React Router', role: 'ระบบนำทางเส้นทาง', icon: '🔗' },
+  { name: 'FastAPI + Postgres', role: 'แบ็กเอนด์และฐานข้อมูลอนุกรมเวลา', icon: '⚡' },
+]
+
+const TEAM_EN = [
   {
     role: 'Lead Developer',
     icon: '🚀',
@@ -99,17 +160,49 @@ const TEAM = [
   },
 ]
 
-const STATS = [
+const TEAM_TH = [
+  {
+    role: 'หัวหน้าทีมนักพัฒนา',
+    icon: '🚀',
+    desc: 'การพัฒนาระบบฟูลสแต็ก เชื่อมต่อ API วิทยาศาสตร์ และวางสถาปัตยกรรมระบบ',
+  },
+  {
+    role: 'ฟิสิกส์อวกาศ',
+    icon: '🌞',
+    desc: 'ความถูกต้องทางวิทยาศาสตร์ การตีความข้อมูลสภาพอวกาศ และการจำลองข้อมูล',
+  },
+  {
+    role: 'ออกแบบ UI/UX',
+    icon: '🎨',
+    desc: 'การออกแบบแดชบอร์ด ลำดับชั้นข้อมูล และประสบการณ์การใช้งาน',
+  },
+]
+
+const STATS_EN = [
   { label: 'Data Sources', value: 6, suffix: '' },
   { label: 'Instruments', value: 14, suffix: '+' },
   { label: 'Update Rate', value: 60, suffix: 's' },
   { label: 'Years of Data', value: 10, suffix: '+' },
 ]
 
+const STATS_TH = [
+  { label: 'แหล่งข้อมูลดาวเทียม', value: 6, suffix: '' },
+  { label: 'เครื่องมือตรวจวัด', value: 14, suffix: '+' },
+  { label: 'ความถี่การอัปเดต', value: 60, suffix: ' วิ' },
+  { label: 'ปีข้อมูลสะสม', value: 10, suffix: '+' },
+]
+
 // ── Component ──────────────────────────────────────────────────────────────
 export default function About() {
+  const { i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const [statsVisible, setStatsVisible] = useState(false)
   const statsRef = useRef<HTMLDivElement>(null)
+
+  const stats = isThai ? STATS_TH : STATS_EN
+  const dataSources = isThai ? DATA_SOURCES_TH : DATA_SOURCES_EN
+  const techStack = isThai ? TECH_STACK_TH : TECH_STACK_EN
+  const team = isThai ? TEAM_TH : TEAM_EN
 
   // Intersection observer to trigger counter animation
   useEffect(() => {
@@ -121,7 +214,7 @@ export default function About() {
     return () => observer.disconnect()
   }, [])
 
-  const counters = STATS.map(s => useCounter(s.value, 1600, statsVisible))
+  const counters = stats.map(s => useCounter(s.value, 1600, statsVisible))
 
   return (
     <div style={{ position: 'relative', minHeight: 'calc(100vh - 120px)', boxSizing: 'border-box' }}>
@@ -157,7 +250,7 @@ export default function About() {
             background: 'rgba(52,152,219,0.06)',
           }}>
             <span style={{ width: '6px', height: '6px', background: '#3498DB', borderRadius: '50%', boxShadow: '0 0 8px #3498DB' }} />
-            ABOUT SPACE WEATHER HUB
+            {isThai ? 'เกี่ยวกับ SPACE WEATHER HUB' : 'ABOUT SPACE WEATHER HUB'}
           </div>
 
           <h1 style={{
@@ -169,9 +262,13 @@ export default function About() {
             background: 'linear-gradient(135deg, #ffffff 0%, rgba(255,255,255,0.7) 100%)',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
-            lineHeight: '1.1',
+            lineHeight: '1.2',
           }}>
-            Monitoring the Sun–Earth<br />Connection in Real Time
+            {isThai ? (
+              <>ติดตามความเชื่อมโยงระหว่างดวงอาทิตย์กับโลก<br />แบบเรียลไทม์</>
+            ) : (
+              <>Monitoring the Sun–Earth<br />Connection in Real Time</>
+            )}
           </h1>
 
           <p style={{
@@ -182,10 +279,9 @@ export default function About() {
             fontSize: '15px',
             fontFamily: 'var(--font-sans)',
           }}>
-            Space Weather Hub aggregates near-real-time data from orbiting satellites,
-            ground-based monitors, and space agencies worldwide — presenting the dynamic
-            relationship between solar activity and Earth's geomagnetic environment
-            through an immersive, data-driven interface.
+            {isThai
+              ? 'Space Weather Hub รวบรวมข้อมูลสังเกตการณ์เกือบเรียลไทม์จากดาวเทียมในอวกาศ สถานีตรวจวัดภาคพื้นดิน และหน่วยงานอวกาศชั้นนำทั่วโลก นำเสนอความสัมพันธ์อันเปลี่ยนแปลงตลอดเวลาระหว่างกิจกรรมสุริยะและสภาพแวดล้อมแม่เหล็กโลกผ่านแดชบอร์ดข้อมูลเชิงลึก'
+              : "Space Weather Hub aggregates near-real-time data from orbiting satellites, ground-based monitors, and space agencies worldwide — presenting the dynamic relationship between solar activity and Earth's geomagnetic environment through an immersive, data-driven interface."}
           </p>
 
           <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', flexWrap: 'wrap' }}>
@@ -207,7 +303,7 @@ export default function About() {
               onMouseEnter={e => e.currentTarget.style.opacity = '0.85'}
               onMouseLeave={e => e.currentTarget.style.opacity = '1'}
             >
-              ↗ Open Dashboard
+              {isThai ? '↗ เปิดแดชบอร์ด' : '↗ Open Dashboard'}
             </Link>
             <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noreferrer" style={{
               display: 'inline-flex',
@@ -246,7 +342,7 @@ export default function About() {
             borderBottom: '1px solid rgba(255,255,255,0.06)',
           }}
         >
-          {STATS.map((stat, i) => (
+          {stats.map((stat, i) => (
             <div key={stat.label} style={{
               padding: '40px 20px',
               textAlign: 'center',
@@ -284,7 +380,7 @@ export default function About() {
             MISSION SECTION
         ═══════════════════════════════════════════════════════════ */}
         <section style={{ padding: '80px 40px', maxWidth: '1000px', margin: '0 auto' }}>
-          <SectionLabel label="Our Mission" />
+          <SectionLabel label={isThai ? 'พันธกิจของเรา' : 'Our Mission'} />
           <div style={{
             display: 'grid',
             gridTemplateColumns: '1fr 1fr',
@@ -300,27 +396,34 @@ export default function About() {
                 lineHeight: '1.2',
                 margin: '0 0 20px',
               }}>
-                Making Space Weather<br />
-                <span style={{ color: '#3498DB' }}>Accessible to Everyone</span>
+                {isThai ? (
+                  <>ทำให้ข้อมูลสภาพอวกาศ<br /><span style={{ color: '#3498DB' }}>เข้าถึงได้สำหรับทุกคน</span></>
+                ) : (
+                  <>Making Space Weather<br /><span style={{ color: '#3498DB' }}>Accessible to Everyone</span></>
+                )}
               </h2>
               <p style={{ color: 'rgba(255,255,255,0.6)', lineHeight: '1.7', fontSize: '14px', marginBottom: '16px' }}>
-                Space weather events — solar flares, coronal mass ejections, geomagnetic storms —
-                can impact satellites, power grids, aviation, and GPS systems. Understanding
-                these phenomena is critical for modern infrastructure.
+                {isThai
+                  ? 'ปรากฏการณ์สภาพอวกาศ เช่น การลุกจ้าของดวงอาทิตย์ การปลดปล่อยมวลโคโรนา (CME) และพายุแม่เหล็กโลก สามารถส่งผลกระทบต่อดาวเทียม โครงข่ายไฟฟ้า การบินพาณิชย์ และระบบนำทาง GPS การทำความเข้าใจปรากฏการณ์เหล่านี้จึงมีความสำคัญยิ่งต่อโครงสร้างพื้นฐานยุคใหม่'
+                  : 'Space weather events — solar flares, coronal mass ejections, geomagnetic storms — can impact satellites, power grids, aviation, and GPS systems. Understanding these phenomena is critical for modern infrastructure.'}
               </p>
               <p style={{ color: 'rgba(255,255,255,0.6)', lineHeight: '1.7', fontSize: '14px' }}>
-                Our platform synthesizes data from multiple scientific instruments into clear,
-                actionable visualizations — bridging the gap between raw telemetry and public
-                understanding of the space environment.
+                {isThai
+                  ? 'แพลตฟอร์มของเราประมวลผลข้อมูลจากเครื่องมือวิทยาศาสตร์หลากหลายชนิดให้ออกมาเป็นกราฟและการจำลองภาพที่เข้าใจง่าย เชื่อมโยงข้อมูลโทรมาตรดิบสู่ความเข้าใจของประชาชนและผู้สนใจด้านสภาพแวดล้อมอวกาศ'
+                  : 'Our platform synthesizes data from multiple scientific instruments into clear, actionable visualizations — bridging the gap between raw telemetry and public understanding of the space environment.'}
               </p>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              {[
+              {(isThai ? [
+                { icon: '🛰', title: 'โทรมาตรสดเรียลไทม์', desc: 'รีเฟรชข้อมูลอัตโนมัติทุก 60 วินาทีจากดาวเทียมในอวกาศและเครือข่ายสถานีภาคพื้น' },
+                { icon: '📡', title: 'ผสานข้อมูลหลายแหล่ง', desc: 'รวมข้อมูลจาก ACE, GOES, DSCOVR และสถานีภาคพื้นดินเข้าสู่แดชบอร์ดเดียว' },
+                { icon: '🌏', title: 'มุมมองสำหรับประเทศไทย', desc: 'การจำลองวงโคจรและข้อมูลประสานเวลาท้องถิ่นกรุงเทพฯ และพิกัดภูมิศาสตร์ไทย' },
+              ] : [
                 { icon: '🛰', title: 'Real-Time Telemetry', desc: 'Data refreshed every 60 seconds from operational satellites and ground networks.' },
                 { icon: '📡', title: 'Multi-Source Fusion', desc: 'ACE, GOES, DSCOVR, and ground-based stations combined into a unified view.' },
                 { icon: '🌏', title: 'Thailand Perspective', desc: 'Orbital animations synchronized with Bangkok local time and geographic position.' },
-              ].map(item => (
+              ]).map(item => (
                 <FeatureCard key={item.title} icon={item.icon} title={item.title} desc={item.desc} />
               ))}
             </div>
@@ -337,7 +440,7 @@ export default function About() {
           borderBottom: '1px solid rgba(255,255,255,0.06)',
         }}>
           <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
-            <SectionLabel label="Data Sources" />
+            <SectionLabel label={isThai ? 'แหล่งข้อมูล' : 'Data Sources'} />
             <h2 style={{
               fontSize: '32px',
               color: '#ffffff',
@@ -345,10 +448,10 @@ export default function About() {
               margin: '0 0 8px',
               textAlign: 'center',
             }}>
-              Scientific Instruments & Networks
+              {isThai ? 'เครื่องมือและเครือข่ายสังเกตการณ์ทางวิทยาศาสตร์' : 'Scientific Instruments & Networks'}
             </h2>
             <p style={{ textAlign: 'center', color: 'rgba(255,255,255,0.4)', fontSize: '13px', fontFamily: 'var(--font-mono)', marginBottom: '48px', letterSpacing: '1px' }}>
-              ALL DATA IS SOURCED FROM PUBLICLY ACCESSIBLE SCIENTIFIC APIs
+              {isThai ? 'ข้อมูลทั้งหมดนำมาจาก API ทางวิทยาศาสตร์สาธารณะที่เปิดกว้าง' : 'ALL DATA IS SOURCED FROM PUBLICLY ACCESSIBLE SCIENTIFIC APIs'}
             </p>
 
             <div style={{
@@ -356,7 +459,7 @@ export default function About() {
               gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
               gap: '16px',
             }}>
-              {DATA_SOURCES.map(src => (
+              {dataSources.map(src => (
                 <DataSourceCard key={src.name} source={src} />
               ))}
             </div>
@@ -367,7 +470,7 @@ export default function About() {
             TECH STACK SECTION
         ═══════════════════════════════════════════════════════════ */}
         <section style={{ padding: '80px 40px', maxWidth: '1000px', margin: '0 auto' }}>
-          <SectionLabel label="Technology" />
+          <SectionLabel label={isThai ? 'เทคโนโลยี' : 'Technology'} />
           <h2 style={{
             fontSize: '32px',
             color: '#ffffff',
@@ -375,14 +478,14 @@ export default function About() {
             margin: '0 0 48px',
             textAlign: 'center',
           }}>
-            Built With Modern Web Technologies
+            {isThai ? 'พัฒนาด้วยเทคโนโลยีเว็บสมัยใหม่' : 'Built With Modern Web Technologies'}
           </h2>
           <div style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(3, 1fr)',
             gap: '16px',
           }}>
-            {TECH_STACK.map(tech => (
+            {techStack.map(tech => (
               <TechCard key={tech.name} tech={tech} />
             ))}
           </div>
@@ -398,12 +501,12 @@ export default function About() {
           borderBottom: '1px solid rgba(255,255,255,0.06)',
         }}>
           <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
-            <SectionLabel label="The Team" />
+            <SectionLabel label={isThai ? 'ทีมงาน' : 'The Team'} />
             <h2 style={{ fontSize: '32px', color: '#ffffff', letterSpacing: '-0.5px', margin: '0 0 48px', textAlign: 'center' }}>
-              Behind Space Weather Hub
+              {isThai ? 'เบื้องหลัง Space Weather Hub' : 'Behind Space Weather Hub'}
             </h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
-              {TEAM.map(member => (
+              {team.map(member => (
                 <div key={member.role} style={{
                   padding: '32px 24px',
                   background: 'rgba(255,255,255,0.02)',
@@ -437,7 +540,7 @@ export default function About() {
             DISCLAIMER SECTION
         ═══════════════════════════════════════════════════════════ */}
         <section style={{ padding: '60px 40px', maxWidth: '800px', margin: '0 auto', textAlign: 'center' }}>
-          <SectionLabel label="Disclaimer" />
+          <SectionLabel label={isThai ? 'ข้อจำกัดความรับผิดชอบ' : 'Disclaimer'} />
           <p style={{
             color: 'rgba(255,255,255,0.4)',
             fontSize: '15px',
@@ -449,24 +552,36 @@ export default function About() {
             textAlign: 'left',
             margin: '0 auto',
           }}>
-            // DATA PRESENTED ON THIS PLATFORM IS DERIVED FROM PUBLICLY ACCESSIBLE SCIENTIFIC
-            SOURCES INCLUDING NOAA, NASA, AND ASSOCIATED NETWORKS. SPACE WEATHER HUB IS AN
-            EDUCATIONAL AND INFORMATIONAL RESOURCE. FOR OFFICIAL SPACE WEATHER ADVISORIES,
-            WARNINGS, AND WATCHES, PLEASE REFER DIRECTLY TO{' '}
-            <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noreferrer"
-              style={{ color: '#3498DB', textDecoration: 'none' }}>
-              NOAA SWPC
-            </a>.
+            {isThai ? (
+              <>
+                // ข้อมูลที่นำเสนอบนแพลตฟอร์มนี้มาจากแหล่งข้อมูลทางวิทยาศาสตร์ที่เข้าถึงได้โดยสาธารณะ เช่น NOAA, NASA และเครือข่ายพันธมิตร SPACE WEATHER HUB พัฒนาขึ้นเพื่อการศึกษาและการเผยแพร่ข้อมูล หากต้องการประกาศเตือนภัยหรือคำแนะนำอย่างเป็นทางการ โปรดอ้างอิงโดยตรงจาก{' '}
+                <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noreferrer"
+                  style={{ color: '#3498DB', textDecoration: 'none' }}>
+                  NOAA SWPC
+                </a>
+              </>
+            ) : (
+              <>
+                // DATA PRESENTED ON THIS PLATFORM IS DERIVED FROM PUBLICLY ACCESSIBLE SCIENTIFIC
+                SOURCES INCLUDING NOAA, NASA, AND ASSOCIATED NETWORKS. SPACE WEATHER HUB IS AN
+                EDUCATIONAL AND INFORMATIONAL RESOURCE. FOR OFFICIAL SPACE WEATHER ADVISORIES,
+                WARNINGS, AND WATCHES, PLEASE REFER DIRECTLY TO{' '}
+                <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noreferrer"
+                  style={{ color: '#3498DB', textDecoration: 'none' }}>
+                  NOAA SWPC
+                </a>.
+              </>
+            )}
           </p>
 
           <div style={{ marginTop: '40px', display: 'flex', justifyContent: 'center', gap: '24px', flexWrap: 'wrap' }}>
             {[
-              { label: 'Dashboard', to: '/' },
-              { label: 'Current Conditions', to: '/conditions' },
-              { label: 'News', to: '/news' },
-              { label: 'Report', to: '/report' },
+              { label: isThai ? 'แดชบอร์ด' : 'Dashboard', to: '/' },
+              { label: isThai ? 'สภาวะปัจจุบัน' : 'Current Conditions', to: '/conditions' },
+              { label: isThai ? 'ข่าวสาร' : 'News', to: '/news' },
+              { label: isThai ? 'รายงานสรุป' : 'Report', to: '/report' },
             ].map(link => (
-              <Link key={link.label} to={link.to} style={{
+              <Link key={link.to} to={link.to} style={{
                 color: 'rgba(255,255,255,0.5)',
                 fontFamily: 'var(--font-mono)',
                 fontSize: '14px',

@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import ReactECharts from 'echarts-for-react'
 import { fetchAndSaveGoesMag, loadGoesMag } from '../../services/goesService'
 import StatusBadge from '../../components/ui/StatusBadge'
@@ -15,6 +16,8 @@ import { formatUTCTime } from '../../utils/formatters'
 import { createTimeAxisLabel, getMidnightTimestamps, getMidnightDividerMarkLines, combineMarkLines, getTimeDomain } from '../../utils/chartHelpers'
 
 export default function MagneticField() {
+  const { t, i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const { theme } = useTheme()
   const isLight = theme === 'light'
 
@@ -216,7 +219,7 @@ export default function MagneticField() {
             margin: 0,
             letterSpacing: -0.5
           }}>
-            GOES / MAGNETIC FIELD
+            {isThai ? 'สนามแม่เหล็กโลก (GOES MAGNETIC FIELD)' : 'GOES / MAGNETIC FIELD'}
           </h1>
           <p style={{
             color: isLight ? '#475569' : '#CBD5E1',
@@ -224,13 +227,15 @@ export default function MagneticField() {
             margin: '6px 0 0',
             fontFamily: 'var(--font-mono)'
           }}>
-            Geostationary Magnetic Field Vectors — Hp, He, Hn, Total (nT) · GOES Magnetometer
+            {isThai
+              ? 'เวกเตอร์สนามแม่เหล็กในวงโคจรค้างฟ้า — Hp, He, Hn, Total (nT) · เครื่องวัดสนามแม่เหล็ก GOES'
+              : 'Geostationary Magnetic Field Vectors — Hp, He, Hn, Total (nT) · GOES Magnetometer'}
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           {panLoading && (
             <span style={{ fontSize: 14, color: isLight ? '#059669' : '#34D399', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-              ◀ LOADING HISTORICAL DATA...
+              {isThai ? '◀ กำลังโหลดข้อมูลย้อนหลัง...' : '◀ LOADING HISTORICAL DATA...'}
             </span>
           )}
           <StatusBadge status={data.length ? 'normal' : 'offline'} />
@@ -243,7 +248,7 @@ export default function MagneticField() {
               cursor: fetching ? 'not-allowed' : 'pointer', opacity: fetching ? 0.6 : 1
             }}
           >
-            {fetching ? 'FETCHING...' : 'REFRESH'}
+            {fetching ? (isThai ? 'กำลังดึง...' : 'FETCHING...') : (isThai ? 'รีเฟรช' : 'REFRESH')}
           </button>
         </div>
       </div>
@@ -262,7 +267,7 @@ export default function MagneticField() {
 
       {loading ? <LoadingSpinner /> : (
         <Card
-          title="MAGNETIC FIELD COMPONENTS — Hp, He, Hn, Ht"
+          title={isThai ? "องค์ประกอบสนามแม่เหล็ก — Hp, He, Hn, Ht" : "MAGNETIC FIELD COMPONENTS — Hp, He, Hn, Ht"}
           style={{
             marginBottom: 20,
             background: isLight ? '#FFFFFF' : undefined,
@@ -273,7 +278,7 @@ export default function MagneticField() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               {panLoading && (
                 <span style={{ fontSize: 13, color: isLight ? '#059669' : '#34D399', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-                  ◀ LOADING HISTORICAL DATA...
+                  {isThai ? '◀ กำลังโหลดข้อมูลย้อนหลัง...' : '◀ LOADING HISTORICAL DATA...'}
                 </span>
               )}
               <ExportChartMenu
@@ -309,10 +314,10 @@ export default function MagneticField() {
         onTabChange={setActiveTab}
         accentColor={isLight ? '#059669' : '#34D399'}
         tabs={[
-          { id: 'usage', label: '01. USAGE (การใช้งาน)' },
-          { id: 'impacts', label: '02. IMPACTS (ผลกระทบ)' },
-          { id: 'details', label: '03. DETAILS (ข้อมูลอุปกรณ์)' },
-          { id: 'credits', label: '04. DATA SOURCE & CREDITS (แหล่งข้อมูล)' }
+          { id: 'usage', label: t('guide_tabs.usage') },
+          { id: 'impacts', label: t('guide_tabs.impacts') },
+          { id: 'details', label: t('guide_tabs.details') },
+          { id: 'credits', label: t('guide_tabs.credits') }
         ]}
       >
         {activeTab === 'usage' && (

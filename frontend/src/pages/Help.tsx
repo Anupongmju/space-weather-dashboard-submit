@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import OrbitBackground from '../components/space/OrbitBackground'
 
 // ── Translation Types & Data ──────────────────────────────────────────────
@@ -201,7 +202,8 @@ const GLOSSARY_DATA: GlossaryItem[] = [
 ]
 
 export default function Help() {
-  const [lang, setLang] = useState<Language>('TH')
+  const { i18n } = useTranslation()
+  const lang: Language = (i18n.language && i18n.language.toLowerCase().startsWith('th')) ? 'TH' : 'EN'
   const [openFaq, setOpenFaq] = useState<number | null>(null)
 
   const toggleFaq = (index: number) => {
@@ -282,7 +284,7 @@ export default function Help() {
             borderRadius: '4px'
           }}>
             <button 
-              onClick={() => setLang('TH')}
+              onClick={() => i18n.changeLanguage('th')}
               style={{
                 padding: '6px 14px',
                 background: lang === 'TH' ? '#3498DB' : 'transparent',
@@ -299,7 +301,7 @@ export default function Help() {
               TH
             </button>
             <button 
-              onClick={() => setLang('EN')}
+              onClick={() => i18n.changeLanguage('en')}
               style={{
                 padding: '6px 14px',
                 background: lang === 'EN' ? '#3498DB' : 'transparent',

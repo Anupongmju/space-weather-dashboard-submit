@@ -94,6 +94,13 @@ export default function DualMonthDatePicker({
     new Date(initialLeftDate.getFullYear(), initialLeftDate.getMonth(), 1)
   )
 
+  // View modes: 'days' | 'months' | 'years'
+  const [leftView, setLeftView] = useState<'days' | 'months' | 'years'>('days')
+  const [rightView, setRightView] = useState<'days' | 'months' | 'years'>('days')
+  const [yearPageStart, setYearPageStart] = useState<number>(() =>
+    Math.floor(initialLeftDate.getFullYear() / 12) * 12
+  )
+
   // Selection state
   const [selectedStart, setSelectedStart] = useState<Date>(parseISODate(startDate))
   const [selectedEnd, setSelectedEnd] = useState<Date>(parseISODate(endDate))
@@ -119,6 +126,8 @@ export default function DualMonthDatePicker({
       if (popupRef.current && !popupRef.current.contains(e.target as Node)) {
         setIsOpen(false)
         setIsSelectingRange(false)
+        setLeftView('days')
+        setRightView('days')
       }
     }
     if (isOpen) {
@@ -169,6 +178,8 @@ export default function DualMonthDatePicker({
     onApply(s, e)
     setIsOpen(false)
     setIsSelectingRange(false)
+    setLeftView('days')
+    setRightView('days')
   }
 
   const handleCancelClick = () => {
@@ -176,6 +187,8 @@ export default function DualMonthDatePicker({
     setSelectedEnd(parseISODate(endDate))
     setIsOpen(false)
     setIsSelectingRange(false)
+    setLeftView('days')
+    setRightView('days')
   }
 
   const isDateInRange = (d: Date) => {
@@ -200,148 +213,435 @@ export default function DualMonthDatePicker({
     return isSameDay(d, selectedEnd)
   }
 
-  const renderMonthCalendar = (days: ReturnType<typeof getMonthDays>, mName: string, yr: number, isLeft: boolean) => (
-    <div style={{ width: 235 }}>
-      {/* Month Header */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '0 4px 10px',
-          fontWeight: 700,
-          fontSize: 14,
-          fontFamily: 'var(--font-mono)',
-          color: isLight ? '#1E293B' : '#F8FAFC',
-        }}
-      >
-        {isLeft ? (
-          <button
-            type="button"
-            onClick={prevMonth}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              cursor: 'pointer',
-              color: isLight ? '#475569' : '#94A3B8',
-              padding: 4,
-              display: 'flex',
-              alignItems: 'center',
-            }}
-          >
-            <ChevronLeft size={16} />
-          </button>
-        ) : (
-          <div style={{ width: 24 }} />
-        )}
+  const renderMonthCalendar = (days: ReturnType<typeof getMonthDays>, mName: string, yr: number, isLeft: boolean) => {
+    const view = isLeft ? leftView : rightView
+    const setView = isLeft ? setLeftView : setRightView
 
-        <span>
-          {mName} {yr}
-        </span>
+    const handlePrev = () => {
+      if (view === 'years') {
+        setYearPageStart(prev => prev - 12)
+      } else if (view === 'months') {
+        if (isLeft) {
+          setCurrentMonth(new Date(currentMonth.getFullYear() - 1, currentMonth.getMonth(), 1))
+        } else {
+          setCurrentMonth(new Date(rightMonthYear - 1, rightMonthIndex - 1, 1))
+        }
+      } else {
+        prevMonth()
+      }
+    }
 
-        {!isLeft ? (
-          <button
-            type="button"
-            onClick={nextMonth}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              cursor: 'pointer',
-              color: isLight ? '#475569' : '#94A3B8',
-              padding: 4,
-              display: 'flex',
-              alignItems: 'center',
-            }}
-          >
-            <ChevronRight size={16} />
-          </button>
-        ) : (
-          <div style={{ width: 24 }} />
-        )}
-      </div>
+    const handleNext = () => {
+      if (view === 'years') {
+        setYearPageStart(prev => prev + 12)
+      } else if (view === 'months') {
+        if (isLeft) {
+          setCurrentMonth(new Date(currentMonth.getFullYear() + 1, currentMonth.getMonth(), 1))
+        } else {
+          setCurrentMonth(new Date(rightMonthYear + 1, rightMonthIndex - 1, 1))
+        }
+      } else {
+        nextMonth()
+      }
+    }
 
-      {/* Weekday Labels */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(7, 1fr)',
-          textAlign: 'center',
-          fontSize: 12,
-          fontWeight: 700,
-          fontFamily: 'var(--font-mono)',
-          color: isLight ? '#64748B' : '#94A3B8',
-          marginBottom: 6,
-        }}
-      >
-        {WEEK_DAYS.map(w => (
-          <div key={w} style={{ padding: '2px 0' }}>
-            {w}
-          </div>
-        ))}
-      </div>
+    const showPrevBtn = isLeft || view !== 'days'
+    const showNextBtn = !isLeft || view !== 'days'
 
-      {/* Days Grid */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(7, 1fr)',
-          rowGap: 2,
-          columnGap: 0,
-        }}
-      >
-        {days.map((item, idx) => {
-          const inRange = isDateInRange(item.date)
-          const isStart = isSelectedStart(item.date)
-          const isEnd = isSelectedEnd(item.date)
-
-          let bg = 'transparent'
-          let textColor = isLight ? '#1E293B' : '#E2E8F0'
-
-          if (!item.isCurrentMonth) {
-            textColor = isLight ? '#CBD5E1' : '#475569'
-          }
-
-          if (isStart || isEnd) {
-            bg = '#2563EB' // Active start/end blue badge
-            textColor = '#FFFFFF'
-          } else if (inRange) {
-            bg = isLight ? '#DBEAFE' : 'rgba(37, 99, 235, 0.25)'
-            textColor = isLight ? '#1D4ED8' : '#93C5FD'
-          }
-
-          return (
+    return (
+      <div style={{ width: 235 }}>
+        {/* Month Header */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '0 4px 10px',
+            fontWeight: 700,
+            fontSize: 14,
+            fontFamily: 'var(--font-mono)',
+            color: isLight ? '#1E293B' : '#F8FAFC',
+          }}
+        >
+          {showPrevBtn ? (
             <button
-              key={idx}
               type="button"
-              onClick={() => handleDateClick(item.date)}
-              onMouseEnter={() => {
-                if (isSelectingRange) setHoverDate(item.date)
-              }}
+              onClick={handlePrev}
+              title={view === 'years' ? 'Previous 12 Years' : view === 'months' ? 'Previous Year' : 'Previous Month'}
               style={{
-                height: 28,
-                width: '100%',
+                background: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+                color: isLight ? '#475569' : '#94A3B8',
+                padding: 4,
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center',
-                border: 'none',
-                background: bg,
-                color: textColor,
-                fontSize: 13,
-                fontFamily: 'var(--font-mono)',
-                fontWeight: isStart || isEnd ? 700 : 500,
-                cursor: 'pointer',
-                borderRadius: isStart ? '4px 0 0 4px' : isEnd ? '0 4px 4px 0' : 0,
-                padding: 0,
-                transition: 'background 0.1s ease',
+                borderRadius: 4,
+                transition: 'all 0.15s ease',
+              }}
+              onMouseEnter={e => {
+                e.currentTarget.style.color = isLight ? '#0F172A' : '#FFFFFF'
+                e.currentTarget.style.background = isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.08)'
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.color = isLight ? '#475569' : '#94A3B8'
+                e.currentTarget.style.background = 'transparent'
               }}
             >
-              {item.dayNum}
+              <ChevronLeft size={16} />
             </button>
-          )
-        })}
+          ) : (
+            <div style={{ width: 24 }} />
+          )}
+
+          {/* Header Title: In 'days' view it looks identical to original text */}
+          {view === 'years' ? (
+            <button
+              type="button"
+              onClick={() => setView('days')}
+              title="Click to return to calendar"
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: isLight ? '#1E293B' : '#F8FAFC',
+                fontFamily: 'var(--font-mono)',
+                fontSize: 14,
+                fontWeight: 700,
+                cursor: 'pointer',
+                padding: '2px 6px',
+                borderRadius: 4,
+                transition: 'background 0.15s ease',
+              }}
+              onMouseEnter={e => {
+                e.currentTarget.style.background = isLight ? '#F1F5F9' : 'rgba(255,255,255,0.08)'
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.background = 'transparent'
+              }}
+            >
+              {yearPageStart} - {yearPageStart + 11}
+            </button>
+          ) : view === 'months' ? (
+            <button
+              type="button"
+              onClick={() => {
+                setYearPageStart(Math.floor(yr / 12) * 12)
+                setView('years')
+              }}
+              title="Click to select year"
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: isLight ? '#1E293B' : '#F8FAFC',
+                fontFamily: 'var(--font-mono)',
+                fontSize: 14,
+                fontWeight: 700,
+                cursor: 'pointer',
+                padding: '2px 6px',
+                borderRadius: 4,
+                transition: 'background 0.15s ease',
+              }}
+              onMouseEnter={e => {
+                e.currentTarget.style.background = isLight ? '#F1F5F9' : 'rgba(255,255,255,0.08)'
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.background = 'transparent'
+              }}
+            >
+              {yr}
+            </button>
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <button
+                type="button"
+                onClick={() => setView('months')}
+                title="Click to select month"
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: isLight ? '#1E293B' : '#F8FAFC',
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: 14,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  padding: '2px 4px',
+                  borderRadius: 4,
+                  transition: 'background 0.15s ease',
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.background = isLight ? '#F1F5F9' : 'rgba(255,255,255,0.08)'
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.background = 'transparent'
+                }}
+              >
+                {mName}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setYearPageStart(Math.floor(yr / 12) * 12)
+                  setView('years')
+                }}
+                title="Click to select year"
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: isLight ? '#1E293B' : '#F8FAFC',
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: 14,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  padding: '2px 4px',
+                  borderRadius: 4,
+                  transition: 'background 0.15s ease',
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.background = isLight ? '#F1F5F9' : 'rgba(255,255,255,0.08)'
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.background = 'transparent'
+                }}
+              >
+                {yr}
+              </button>
+            </div>
+          )}
+
+          {showNextBtn ? (
+            <button
+              type="button"
+              onClick={handleNext}
+              title={view === 'years' ? 'Next 12 Years' : view === 'months' ? 'Next Year' : 'Next Month'}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+                color: isLight ? '#475569' : '#94A3B8',
+                padding: 4,
+                display: 'flex',
+                alignItems: 'center',
+                borderRadius: 4,
+                transition: 'all 0.15s ease',
+              }}
+              onMouseEnter={e => {
+                e.currentTarget.style.color = isLight ? '#0F172A' : '#FFFFFF'
+                e.currentTarget.style.background = isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.08)'
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.color = isLight ? '#475569' : '#94A3B8'
+                e.currentTarget.style.background = 'transparent'
+              }}
+            >
+              <ChevronRight size={16} />
+            </button>
+          ) : (
+            <div style={{ width: 24 }} />
+          )}
+        </div>
+
+        {/* View switching: Years, Months, or Days */}
+        {view === 'years' ? (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(4, 1fr)',
+              gap: 8,
+              padding: '12px 2px 8px',
+              height: 202,
+              alignContent: 'center',
+            }}
+          >
+            {Array.from({ length: 12 }, (_, i) => yearPageStart + i).map(yearItem => {
+              const isSelected = yearItem === yr
+              return (
+                <button
+                  key={yearItem}
+                  type="button"
+                  onClick={() => {
+                    if (isLeft) {
+                      setCurrentMonth(new Date(yearItem, currentMonth.getMonth(), 1))
+                      setLeftView('days')
+                    } else {
+                      setCurrentMonth(new Date(yearItem, rightMonthIndex - 1, 1))
+                      setRightView('days')
+                    }
+                  }}
+                  style={{
+                    height: 38,
+                    border: 'none',
+                    borderRadius: 6,
+                    background: isSelected ? '#2563EB' : isLight ? '#F1F5F9' : 'rgba(255, 255, 255, 0.05)',
+                    color: isSelected ? '#FFFFFF' : isLight ? '#1E293B' : '#E2E8F0',
+                    fontSize: 13,
+                    fontFamily: 'var(--font-mono)',
+                    fontWeight: isSelected ? 700 : 500,
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease',
+                    boxShadow: isSelected ? '0 2px 6px rgba(37, 99, 235, 0.4)' : 'none',
+                  }}
+                  onMouseEnter={e => {
+                    if (!isSelected) {
+                      e.currentTarget.style.background = isLight ? '#E2E8F0' : 'rgba(255, 255, 255, 0.12)'
+                      e.currentTarget.style.color = isLight ? '#0F172A' : '#FFFFFF'
+                    }
+                  }}
+                  onMouseLeave={e => {
+                    if (!isSelected) {
+                      e.currentTarget.style.background = isLight ? '#F1F5F9' : 'rgba(255, 255, 255, 0.05)'
+                      e.currentTarget.style.color = isLight ? '#1E293B' : '#E2E8F0'
+                    }
+                  }}
+                >
+                  {yearItem}
+                </button>
+              )
+            })}
+          </div>
+        ) : view === 'months' ? (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(4, 1fr)',
+              gap: 8,
+              padding: '12px 2px 8px',
+              height: 202,
+              alignContent: 'center',
+            }}
+          >
+            {MONTH_NAMES.map((monthName, idx) => {
+              const isSelected = idx === (isLeft ? currentMonth.getMonth() : rightMonthIndex)
+              return (
+                <button
+                  key={monthName}
+                  type="button"
+                  onClick={() => {
+                    if (isLeft) {
+                      setCurrentMonth(new Date(currentMonth.getFullYear(), idx, 1))
+                      setLeftView('days')
+                    } else {
+                      setCurrentMonth(new Date(rightMonthYear, idx - 1, 1))
+                      setRightView('days')
+                    }
+                  }}
+                  style={{
+                    height: 38,
+                    border: 'none',
+                    borderRadius: 6,
+                    background: isSelected ? '#2563EB' : isLight ? '#F1F5F9' : 'rgba(255, 255, 255, 0.05)',
+                    color: isSelected ? '#FFFFFF' : isLight ? '#1E293B' : '#E2E8F0',
+                    fontSize: 13,
+                    fontFamily: 'var(--font-mono)',
+                    fontWeight: isSelected ? 700 : 500,
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease',
+                    boxShadow: isSelected ? '0 2px 6px rgba(37, 99, 235, 0.4)' : 'none',
+                  }}
+                  onMouseEnter={e => {
+                    if (!isSelected) {
+                      e.currentTarget.style.background = isLight ? '#E2E8F0' : 'rgba(255, 255, 255, 0.12)'
+                      e.currentTarget.style.color = isLight ? '#0F172A' : '#FFFFFF'
+                    }
+                  }}
+                  onMouseLeave={e => {
+                    if (!isSelected) {
+                      e.currentTarget.style.background = isLight ? '#F1F5F9' : 'rgba(255, 255, 255, 0.05)'
+                      e.currentTarget.style.color = isLight ? '#1E293B' : '#E2E8F0'
+                    }
+                  }}
+                >
+                  {monthName}
+                </button>
+              )
+            })}
+          </div>
+        ) : (
+          <>
+            {/* Weekday Labels */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(7, 1fr)',
+                textAlign: 'center',
+                fontSize: 12,
+                fontWeight: 700,
+                fontFamily: 'var(--font-mono)',
+                color: isLight ? '#64748B' : '#94A3B8',
+                marginBottom: 6,
+              }}
+            >
+              {WEEK_DAYS.map(w => (
+                <div key={w} style={{ padding: '2px 0' }}>
+                  {w}
+                </div>
+              ))}
+            </div>
+
+            {/* Days Grid */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(7, 1fr)',
+                rowGap: 2,
+                columnGap: 0,
+              }}
+            >
+              {days.map((item, idx) => {
+                const inRange = isDateInRange(item.date)
+                const isStart = isSelectedStart(item.date)
+                const isEnd = isSelectedEnd(item.date)
+
+                let bg = 'transparent'
+                let textColor = isLight ? '#1E293B' : '#E2E8F0'
+
+                if (!item.isCurrentMonth) {
+                  textColor = isLight ? '#CBD5E1' : '#475569'
+                }
+
+                if (isStart || isEnd) {
+                  bg = '#2563EB' // Active start/end blue badge
+                  textColor = '#FFFFFF'
+                } else if (inRange) {
+                  bg = isLight ? '#DBEAFE' : 'rgba(37, 99, 235, 0.25)'
+                  textColor = isLight ? '#1D4ED8' : '#93C5FD'
+                }
+
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => handleDateClick(item.date)}
+                    onMouseEnter={() => {
+                      if (isSelectingRange) setHoverDate(item.date)
+                    }}
+                    style={{
+                      height: 28,
+                      width: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      border: 'none',
+                      background: bg,
+                      color: textColor,
+                      fontSize: 13,
+                      fontFamily: 'var(--font-mono)',
+                      fontWeight: isStart || isEnd ? 700 : 500,
+                      cursor: 'pointer',
+                      borderRadius: isStart ? '4px 0 0 4px' : isEnd ? '0 4px 4px 0' : 0,
+                      padding: 0,
+                      transition: 'background 0.1s ease',
+                    }}
+                  >
+                    {item.dayNum}
+                  </button>
+                )
+              })}
+            </div>
+          </>
+        )}
       </div>
-    </div>
-  )
+    )
+  }
 
   return (
     <div ref={popupRef} style={{ position: 'relative', display: 'inline-flex', flexDirection: 'column' }}>

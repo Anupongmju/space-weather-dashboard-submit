@@ -1,8 +1,11 @@
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { getNews, createNews, deleteNews, updateNews, uploadImageToImgBB } from '../services/newsService'
 import OrbitBackground from '../components/space/OrbitBackground'
 
 export default function NewsAdmin() {
+  const { t, i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const [passcode, setPasscode] = useState('')
   const [isAuth, setIsAuth] = useState(false)
   const [authError, setAuthError] = useState('')
@@ -277,8 +280,12 @@ interface ContentBlock {
         
         <div style={{ position: 'relative', zIndex: 1, background: 'rgba(10, 15, 30, 0.85)', backdropFilter: 'blur(20px)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '12px', padding: '40px', width: '380px', textAlign: 'center', boxShadow: '0 10px 40px rgba(0,0,0,0.6)' }}>
           <span style={{ width: '8px', height: '8px', background: '#3498DB', borderRadius: '50%', display: 'inline-block', marginBottom: '16px', boxShadow: '0 0 8px #3498DB' }}></span>
-          <h2 style={{ margin: '0 0 8px', fontSize: '18px', fontFamily: 'var(--font-mono)', letterSpacing: '1px', textTransform: 'uppercase' }}>Secure Admin Terminal</h2>
-          <p style={{ margin: '0 0 24px', fontSize: '14px', fontFamily: 'var(--font-mono)', color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase' }}>Authorization required</p>
+          <h2 style={{ margin: '0 0 8px', fontSize: '18px', fontFamily: 'var(--font-mono)', letterSpacing: '1px', textTransform: 'uppercase' }}>
+            {isThai ? 'เทอร์มินัลผู้ดูแลระบบ' : 'Secure Admin Terminal'}
+          </h2>
+          <p style={{ margin: '0 0 24px', fontSize: '14px', fontFamily: 'var(--font-mono)', color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase' }}>
+            {isThai ? 'จำเป็นต้องยืนยันตัวตน' : 'Authorization required'}
+          </p>
 
           {authError && (
             <div style={{ padding: '12px', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '6px', color: '#EF4444', fontSize: '14px', fontFamily: 'var(--font-mono)', marginBottom: '16px', textAlign: 'left' }}>
@@ -289,7 +296,7 @@ interface ContentBlock {
           <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <input
               type="password"
-              placeholder="ENTER PASSCODE"
+              placeholder={isThai ? 'ป้อนรหัสผ่าน...' : 'ENTER PASSCODE'}
               value={passcode}
               onChange={(e) => setPasscode(e.target.value)}
               style={{
@@ -324,7 +331,7 @@ interface ContentBlock {
               onMouseEnter={e => e.currentTarget.style.opacity = '0.9'}
               onMouseLeave={e => e.currentTarget.style.opacity = '1'}
             >
-              AUTHENTICATE
+              {isThai ? 'เข้าสู่ระบบ' : 'AUTHENTICATE'}
             </button>
           </form>
         </div>
@@ -345,7 +352,7 @@ interface ContentBlock {
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <span style={{ width: '10px', height: '10px', background: '#3498DB', borderRadius: '50%', boxShadow: '0 0 10px #3498DB' }}></span>
             <h1 style={{ margin: 0, fontSize: '24px', fontWeight: '700', letterSpacing: '2px', fontFamily: 'var(--font-mono)', textTransform: 'uppercase', color: '#ffffff' }}>
-              Admin News Console
+              {isThai ? 'คอนโซลผู้ดูแลระบบข่าว' : 'Admin News Console'}
             </h1>
           </div>
           <button
@@ -371,7 +378,7 @@ interface ContentBlock {
               e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'
             }}
           >
-            DISCONNECT
+            {isThai ? 'ออกจากระบบ' : 'DISCONNECT'}
           </button>
         </div>
 

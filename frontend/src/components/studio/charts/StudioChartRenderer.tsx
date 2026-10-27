@@ -129,8 +129,10 @@ export default function StudioChartRenderer({
                 const map: Record<string, any> = {}
                 raw.forEach((r: any) => {
                   if (!r || !r.time_tag) return
+                  const minStr = r.time_tag.length >= 16 ? r.time_tag.substring(14, 16) : ''
+                  if (minStr && !['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'].includes(minStr)) return
                   const eKey = (r.energy || '').trim()
-                  if (!eKey.startsWith('>=')) return
+                  if (!eKey.startsWith('>=') || eKey.includes('East') || eKey.includes('West')) return
                   if (!map[r.time_tag]) map[r.time_tag] = { time_tag: r.time_tag }
                   map[r.time_tag][eKey] = r.flux > 0 ? r.flux : null
                 })
@@ -261,7 +263,15 @@ export default function StudioChartRenderer({
         }
 
         if (!isMounted) return
-        const safeArr = Array.isArray(result) ? result : []
+        const normalizeIso = (val: any): string => {
+          if (!val) return val
+          const s = String(val).trim()
+          if (s.endsWith('Z') || /[+-]\d{2}:?\d{2}$/.test(s)) return s
+          return s.replace(' ', 'T') + 'Z'
+        }
+        const safeArr = Array.isArray(result)
+          ? result.map(item => (item && item.time_tag ? { ...item, time_tag: normalizeIso(item.time_tag) } : item))
+          : []
         setRawData(safeArr)
 
         // Broadcast to parent card for export

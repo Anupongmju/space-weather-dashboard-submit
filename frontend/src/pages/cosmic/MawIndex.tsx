@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import ReactECharts from 'echarts-for-react'
 import { fetchMawToday, loadMawData, loadMawRange, loadMawScatter, loadMawRegression, MawRegressionData } from '../../services/mawService'
 import { useAutoFetch } from '../../hooks/useAutoFetch'
@@ -105,6 +106,8 @@ const VIEWS: { id: MawViewType; tag: string; label: string; icon: any; color: st
 ]
 
 export default function MawIndex() {
+  const { t, i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const { theme } = useTheme()
   const isLight = theme === 'light'
   const [searchParams, setSearchParams] = useSearchParams()
@@ -1330,7 +1333,7 @@ export default function MawIndex() {
             margin: 0,
             letterSpacing: -0.5
           }}>
-            MAWSON COSMIC RAY OBSERVATORY
+            {isThai ? 'หอดูดาวรังสีคอสมิกมอว์สัน (Mawson Station)' : 'MAWSON COSMIC RAY OBSERVATORY'}
           </h1>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 6 }}>
             <p style={{
@@ -1339,7 +1342,9 @@ export default function MawIndex() {
               margin: 0,
               fontFamily: 'var(--font-mono)'
             }}>
-              Antarctica (AAD Network) · High-Latitude Secondary Neutron & Barometric Diagnostics
+              {isThai
+                ? 'แอนตาร์กติกา (เครือข่าย AAD) · การตรวจวัดนิวตรอนทุติยภูมิและข้อมูลการวินิจฉัยความกดอากาศละติจูดขั้วโลก'
+                : 'Antarctica (AAD Network) · High-Latitude Secondary Neutron & Barometric Diagnostics'}
             </p>
             {data.length > 0 && !appliedRange && (
               <span style={{
@@ -1354,7 +1359,7 @@ export default function MawIndex() {
                 color: isLight ? '#6D28D9' : '#C084FC',
                 border: isLight ? '1px solid #DDD6FE' : '1px solid rgba(192, 132, 252, 0.3)',
               }}>
-                <span>Latest Active:</span>
+                <span>{isThai ? 'ข้อมูลล่าสุด: ' : 'Latest Active: '}</span>
                 <strong>{data[data.length - 1].time_tag} UTC</strong>
               </span>
             )}
@@ -1374,7 +1379,7 @@ export default function MawIndex() {
             }}
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-            <span>{loading ? 'REFRESHING...' : 'REFRESH'}</span>
+            <span>{loading ? (isThai ? 'กำลังรีเฟรช...' : 'REFRESHING...') : (isThai ? '↺ รีเฟรช' : 'REFRESH')}</span>
           </button>
         </div>
       </div>
@@ -1436,7 +1441,7 @@ export default function MawIndex() {
               letterSpacing: 0.5,
               fontWeight: 700
             }}>
-              DATA CHANNELS ({VIEWS.length})
+              {isThai ? 'ช่องสัญญาณข้อมูล' : 'DATA CHANNELS'} ({VIEWS.length})
             </span>
 
             {/* List of Graph Channel Buttons */}
@@ -1444,6 +1449,28 @@ export default function MawIndex() {
               {VIEWS.map(item => {
                 const isSelected = activeView === item.id
                 const IconComponent = item.icon
+                const itemLabel = isThai
+                  ? (item.id === 'counts'
+                      ? 'ยอดนับรวม (Total Counts)'
+                      : item.id === 'pressure'
+                        ? 'ความกดอากาศ (Pressure)'
+                        : item.id === 'leader'
+                          ? 'สัดส่วนลีดเดอร์ (Leader Fraction)'
+                          : item.id === 'tubes'
+                            ? 'หลอดตรวจวัดรายช่อง (Tubes)'
+                            : 'การถดถอยความกดอากาศ (Regression)')
+                  : item.label
+                const itemDesc = isThai
+                  ? (item.id === 'counts'
+                      ? 'ฟลักซ์นิวตรอน NM และ Bare ปรับแก้ / ไม่ปรับแก้'
+                      : item.id === 'pressure'
+                        ? 'ความกดอากาศ ณ สถานีตรวจวัด (มิลลิบาร์)'
+                        : item.id === 'leader'
+                          ? 'อัตราส่วนนิวตรอนลีดเดอร์ปรับแก้ความกดอากาศ'
+                          : item.id === 'tubes'
+                            ? 'หัววัด 18 NM64 + 6 Bare'
+                            : 'สัมประสิทธิ์ 18 NM-64 และ 6 Bare (Δln N เทียบ ΔP)')
+                  : item.desc
 
                 return (
                   <button
@@ -1484,7 +1511,7 @@ export default function MawIndex() {
                           fontWeight: isSelected ? 800 : 600,
                           letterSpacing: 0.3
                         }}>
-                          {item.label}
+                          {itemLabel}
                         </div>
                         <div style={{
                           fontSize: 10.5,
@@ -1492,7 +1519,7 @@ export default function MawIndex() {
                           fontFamily: 'var(--font-mono)',
                           whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
                         }}>
-                          {item.desc}
+                          {itemDesc}
                         </div>
                       </div>
                     </div>

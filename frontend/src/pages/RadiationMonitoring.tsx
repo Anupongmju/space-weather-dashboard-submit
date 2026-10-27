@@ -27,7 +27,8 @@ import { ExportColumn } from '../utils/exportHelpers'
 import { useLineDrawing } from '../hooks/useLineDrawing'
 import TrendLineOverlay, { buildMarkLines } from '../components/ui/TrendLineOverlay'
 import { formatPowerOf10, formatUTCTime } from '../utils/formatters'
-import { createTimeAxisLabel, getMidnightTimestamps, getMidnightDividerMarkLines, combineMarkLines } from '../utils/chartHelpers'
+import { useTranslation } from 'react-i18next'
+import { createTimeAxisLabel, getMidnightTimestamps, getMidnightDividerMarkLines, combineMarkLines, cleanProtonDropouts } from '../utils/chartHelpers'
 import { useTheme } from '../context/ThemeContext'
 import DateRangeToolbar, { TimeRange, TIME_LABELS } from '../components/ui/DateRangeToolbar'
 
@@ -45,6 +46,8 @@ const GOES_PROTON_COLORS: Record<string, string> = {
 export default function RadiationMonitoring() {
   const { theme } = useTheme()
   const isLight = theme === 'light'
+  const { t, i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
 
   const chartRef = useRef<any>(null)
   const chartWrapperRef = useRef<HTMLDivElement>(null)
@@ -109,8 +112,8 @@ export default function RadiationMonitoring() {
     d.forEach(r => {
       if (!r || !r.time_tag) return
       const rawEnergy = (r.energy || '').trim()
-      // Filter out keV channels (differential) so GOES Proton is purely Integral (int)
-      if (rawEnergy.toLowerCase().includes('kev')) {
+      // Only accept pure integral channels (starts with '>=', no East/West)
+      if (!rawEnergy.startsWith('>=') || rawEnergy.includes('East') || rawEnergy.includes('West')) {
         return
       }
       if (!map[r.time_tag]) map[r.time_tag] = { time_tag: r.time_tag }
@@ -118,7 +121,8 @@ export default function RadiationMonitoring() {
       const flux = floatVal(r.flux)
       map[r.time_tag][key] = flux > 0 ? flux : null
     })
-    return Object.values(map).sort((a: any, b: any) => new Date(a.time_tag).getTime() - new Date(b.time_tag).getTime())
+    const sorted = Object.values(map).sort((a: any, b: any) => new Date(a.time_tag).getTime() - new Date(b.time_tag).getTime())
+    return cleanProtonDropouts(sorted)
   }
 
   const floatVal = (v: any) => {
@@ -407,6 +411,18 @@ export default function RadiationMonitoring() {
 
   // Calculate independent time domains
   const getIndependentTierRange = (data: any[], windowMinutes: number, paddingRatio = 0.2, timeKey = 'time_tag') => {
+    if (appliedRange?.startDate && appliedRange?.endDate) {
+      const min = appliedRange.startDate.includes('T')
+        ? new Date(appliedRange.startDate).getTime()
+        : new Date(`${appliedRange.startDate}T00:00:00Z`).getTime()
+      const max = appliedRange.endDate.includes('T')
+        ? new Date(appliedRange.endDate).getTime()
+        : new Date(`${appliedRange.endDate}T23:59:59.999Z`).getTime()
+      if (!isNaN(min) && !isNaN(max)) {
+        return { min, max }
+      }
+    }
+
     if (!data || data.length === 0) return { min: undefined, max: undefined }
     const validTimes = data.map(d => new Date(d[timeKey]).getTime()).filter(t => !isNaN(t))
     if (validTimes.length === 0) return { min: undefined, max: undefined }
@@ -418,29 +434,26 @@ export default function RadiationMonitoring() {
     return { min: minTs, max: paddedMax }
   }
 
-  const stereoRange = useMemo(() => getIndependentTierRange(stereoData, limit), [stereoData, limit])
-  const solar1Range = useMemo(() => getIndependentTierRange(solar1Data, limit), [solar1Data, limit])
-  const epamRange = useMemo(() => getIndependentTierRange(aceEpamData, limit), [aceEpamData, limit])
-  const sisRange = useMemo(() => getIndependentTierRange(aceSisData, limit), [aceSisData, limit])
-  const goesRange = useMemo(() => getIndependentTierRange(goesProtonData, limit), [goesProtonData, limit])
-  const craterRange = useMemo(() => getIndependentTierRange(craterData, limit), [craterData, limit])
-  const nmdbRange = useMemo(() => getIndependentTierRange(ouluData, limit), [ouluData, limit])
+  const stereoRange = useMemo(() => getIndependentTierRange(stereoData, limit), [stereoData, limit, appliedRange])
+  const solar1Range = useMemo(() => getIndependentTierRange(solar1Data, limit), [solar1Data, limit, appliedRange])
+  const epamRange = useMemo(() => getIndependentTierRange(aceEpamData, limit), [aceEpamData, limit, appliedRange])
+  const sisRange = useMemo(() => getIndependentTierRange(aceSisData, limit), [aceSisData, limit, appliedRange])
+  const goesRange = useMemo(() => getIndependentTierRange(goesProtonData, limit), [goesProtonData, limit, appliedRange])
+  const craterRange = useMemo(() => getIndependentTierRange(craterData, limit), [craterData, limit, appliedRange])
+  const nmdbRange = useMemo(() => getIndependentTierRange(ouluData, limit), [ouluData, limit, appliedRange])
 
   const goesProtonEnergies = useMemo(() => {
     const set = new Set<string>()
     goesProtonData.forEach(d => {
       Object.keys(d).forEach(k => {
-        if (k !== 'time_tag' && d[k] != null && !k.toLowerCase().includes('kev')) {
+        if (k !== 'time_tag' && d[k] != null) {
           set.add(k)
         }
       })
     })
-    const parseToMeV = (e: string) => {
-      const match = e.match(/[\d.]+/)
-      return match ? parseFloat(match[0]) : 0
-    }
-    const list = Array.from(set).sort((a, b) => parseToMeV(a) - parseToMeV(b))
-    return list.length > 0 ? list : ['>=1 MeV', '>=5 MeV', '>=10 MeV', '>=30 MeV', '>=50 MeV', '>=60 MeV', '>=100 MeV', '>=500 MeV']
+    const standardOrder = ['>=1 MeV', '>=5 MeV', '>=10 MeV', '>=30 MeV', '>=50 MeV', '>=60 MeV', '>=100 MeV', '>=500 MeV']
+    const list = standardOrder.filter(e => set.has(e))
+    return list.length > 0 ? list : standardOrder
   }, [goesProtonData])
 
   const tooltipBase = (headerColor: string) => ({
@@ -631,7 +644,7 @@ export default function RadiationMonitoring() {
         data: goesProtonData.map(d => [d.time_tag, safeLog(d[e] ?? d[e.replace(' ', '')])])
       }))
     ]
-  }), [stereoData, solar1Data, aceEpamData, aceSisData, goesProtonData, goesProtonEnergies, epamRange, sisRange, stereoRange, solar1Range, goesRange, limit, lines, isLight])
+  }), [stereoData, solar1Data, aceEpamData, aceSisData, goesProtonData, goesProtonEnergies, epamRange, sisRange, stereoRange, solar1Range, goesRange, limit, appliedRange, lines, isLight])
 
   // ── TAB 2: SPACE ELECTRONS OPTION (4 TIERS: STEREO, Solar-1, ACE EPAM, GOES-18) ──
   const electronsOption = useMemo(() => ({
@@ -733,7 +746,7 @@ export default function RadiationMonitoring() {
         data: goesElectronData.map(d => [d.time_tag, safeLog(d['>=2 MeV'] ?? d['>=2.0 MeV'] ?? d['>=2MeV'])])
       }
     ]
-  }), [stereoData, solar1Data, aceEpamData, goesElectronData, epamRange, stereoRange, solar1Range, goesRange, limit, lines, isLight])
+  }), [stereoData, solar1Data, aceEpamData, goesElectronData, epamRange, stereoRange, solar1Range, goesRange, limit, appliedRange, lines, isLight])
 
   // ── TAB 3: COSMIC & LUNAR RADIATION OPTION (3 TIERS) ──
   const cosmicOption = useMemo(() => ({
@@ -834,7 +847,7 @@ export default function RadiationMonitoring() {
         data: ouluData.filter((d: any) => d.count_rate > 0).map((d: any) => [d.time_tag, d.count_rate])
       }
     ]
-  }), [craterData, sopoData, ouluData, lines, isLight])
+  }), [craterData, sopoData, ouluData, craterRange, nmdbRange, limit, appliedRange, lines, isLight])
 
   const GRID_UNITS_TIERS = activeMainTab === 'cosmic' ? ['cGy/day', 'cGy/day', 'cts/sec'] : ['intensity', 'pfu', 'pfu']
 
@@ -853,24 +866,32 @@ export default function RadiationMonitoring() {
               fontFamily: "'Orbitron', var(--font-sans), monospace", fontSize: 27,
               fontWeight: 700, color: isLight ? '#0C1E35' : '#F8FAFC', margin: 0, letterSpacing: -0.5
             }}>
-              SPACE RADIATION & PARTICLE MONITORING
+              {isThai ? (
+                <>การติดตามรังสี <span style={{ color: isLight ? '#1A6DB5' : '#38BDF8' }}>และอนุภาคในอวกาศ</span></>
+              ) : (
+                'SPACE RADIATION & PARTICLE MONITORING'
+              )}
             </h1>
             <p style={{ color: isLight ? '#475569' : '#CBD5E1', fontSize: 14.5, margin: '6px 0 0', fontFamily: 'var(--font-mono)' }}>
-              Heliospheric Space Particle Flux & Lunar Surface Radiation Dosimetry
+              {isThai
+                ? 'ฟลักซ์อนุภาคอวกาศในเฮลิโอสเฟียร์ และการวัดปริมาณรังสีบนพื้นผิวดวงจันทร์'
+                : 'Heliospheric Space Particle Flux & Lunar Surface Radiation Dosimetry'}
             </p>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             {panLoading && (
               <span style={{ fontSize: 14.5, color: '#38BDF8', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-                ◀ LOADING HISTORICAL DATA...
+                {isThai ? '◀ กำลังโหลดข้อมูลย้อนหลัง...' : '◀ LOADING HISTORICAL DATA...'}
               </span>
             )}
             {/* Trend Line Toolbar */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               {drawingMode && (
                 <span style={{ fontSize: 14, fontFamily: 'var(--font-mono)', color: pendingP1 ? '#FBBF24' : '#A78BFA', fontWeight: 600 }}>
-                  {pendingP1 ? '● P1 SET — CLICK P2' : '○ CLICK P1 ON ANY CHART'}
+                  {pendingP1
+                    ? (isThai ? '● กำหนดจุด P1 แล้ว — คลิกจุด P2' : '● P1 SET — CLICK P2')
+                    : (isThai ? '○ คลิกจุด P1 บนกราฟใดก็ได้' : '○ CLICK P1 ON ANY CHART')}
                 </span>
               )}
               <button
@@ -886,7 +907,9 @@ export default function RadiationMonitoring() {
                   fontWeight: 600, cursor: 'pointer', borderRadius: 4
                 }}
               >
-                {drawingMode ? '╱ DRAWING ON' : '╱ DRAW LINE'}
+                {drawingMode
+                  ? (isThai ? '╱ โหมดวาดเส้น: เปิด' : '╱ DRAWING ON')
+                  : (isThai ? '╱ วาดเส้นแนวโน้ม' : '╱ DRAW LINE')}
               </button>
               {lines.length > 0 && (
                 <button
@@ -896,7 +919,7 @@ export default function RadiationMonitoring() {
                     color: isLight ? '#DC2626' : '#F87171', fontFamily: 'var(--font-mono)', fontSize: 14, fontWeight: 600, cursor: 'pointer', borderRadius: 4
                   }}
                 >
-                  CLEAR ({lines.length})
+                  {isThai ? `ล้างเส้น (${lines.length})` : `CLEAR (${lines.length})`}
                 </button>
               )}
             </div>
@@ -910,7 +933,7 @@ export default function RadiationMonitoring() {
               }}
             >
               <RefreshCw size={14} style={{ animation: fetching ? 'spin 1s linear infinite' : 'none' }} />
-              {fetching ? 'SYNCING...' : 'REFRESH'}
+              {fetching ? (isThai ? 'กำลังซิงค์...' : 'SYNCING...') : (isThai ? 'รีเฟรช' : 'REFRESH')}
             </button>
             <StatusBadge status={stereoData.length > 0 || goesProtonData.length > 0 ? 'normal' : (loading ? 'info' : 'offline')} />
           </div>
@@ -947,7 +970,7 @@ export default function RadiationMonitoring() {
                 transition: 'all 0.15s ease'
               }}
             >
-              SPACE PROTONS
+              {isThai ? 'โปรตอนอวกาศ' : 'SPACE PROTONS'}
             </button>
             <button
               onClick={() => setActiveMainTab('electrons')}
@@ -970,7 +993,7 @@ export default function RadiationMonitoring() {
                 transition: 'all 0.15s ease'
               }}
             >
-              SPACE ELECTRONS
+              {isThai ? 'อิเล็กตรอนอวกาศ' : 'SPACE ELECTRONS'}
             </button>
             <button
               onClick={() => setActiveMainTab('cosmic')}
@@ -993,7 +1016,7 @@ export default function RadiationMonitoring() {
                 transition: 'all 0.15s ease'
               }}
             >
-              COSMIC & LUNAR RADIATION
+              {isThai ? 'รังสีดวงจันทร์ CRaTER & คอสมิก' : 'COSMIC & LUNAR RADIATION'}
             </button>
           </div>
 
@@ -1035,7 +1058,7 @@ export default function RadiationMonitoring() {
               data={exportData}
               columns={exportColumns}
               metadata={exportMetadata}
-              filenameBase={`radiation_${activeMainTab}_${limit}m`}
+              filenameBase={`radiation_${activeMainTab}_${appliedRange ? `${appliedRange.startDate}_to_${appliedRange.endDate}` : `${limit}m`}`}
               accentColor={activeMainTab === 'protons' ? '#F59E0B' : (activeMainTab === 'electrons' ? '#38BDF8' : '#F43F5E')}
             />
           </div>
@@ -1212,7 +1235,7 @@ export default function RadiationMonitoring() {
           {lastUpdated && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, color: isLight ? '#64748B' : '#94A3B8', fontFamily: 'var(--font-mono)' }}>
               <Clock size={13} />
-              Synced: {formatUTCTime(lastUpdated)}
+              {isThai ? 'ซิงค์เมื่อ: ' : 'Synced: '} {formatUTCTime(lastUpdated)}
             </div>
           )}
         </div>
@@ -1224,10 +1247,10 @@ export default function RadiationMonitoring() {
             onTabChange={setActiveGuideTab}
             accentColor={activeMainTab === 'protons' ? '#F59E0B' : activeMainTab === 'electrons' ? '#38BDF8' : '#F43F5E'}
             tabs={[
-              { id: 'usage', label: '01. USAGE (การใช้งาน)' },
-              { id: 'impacts', label: '02. IMPACTS (ผลกระทบ)' },
-              { id: 'details', label: '03. DETAILS (ข้อมูลอุปกรณ์)' },
-              { id: 'credits', label: '04. DATA SOURCE & CREDITS (แหล่งข้อมูล)' }
+              { id: 'usage', label: t('guide_tabs.usage') },
+              { id: 'impacts', label: t('guide_tabs.impacts') },
+              { id: 'details', label: t('guide_tabs.details') },
+              { id: 'credits', label: t('guide_tabs.credits') }
             ]}
           >
             {activeGuideTab === 'usage' && (

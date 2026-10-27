@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useMemo } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Map as MapIcon, RefreshCw, CheckSquare, Square, Sparkles, Search, Layers } from 'lucide-react'
 import ReactECharts from 'echarts-for-react'
 import { fetchAndSaveNeutron, loadNeutron, STATIONS } from '../../services/cosmicService'
@@ -36,6 +37,8 @@ const STATION_COLORS: Record<string, string> = STATIONS.reduce((acc, s, i) => {
 }, {} as Record<string, string>)
 
 export default function NeutronMonitor() {
+  const { t, i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const { theme } = useTheme()
   const isLight = theme === 'light'
   const location = useLocation()
@@ -405,7 +408,7 @@ export default function NeutronMonitor() {
             margin: 0,
             letterSpacing: -0.5
           }}>
-            COSMIC RAY / NEUTRON MONITOR
+            {isThai ? 'รังสีคอสมิก / เครื่องตรวจวัดนิวตรอน' : 'COSMIC RAY / NEUTRON MONITOR'}
           </h1>
           <p style={{
             color: isLight ? '#475569' : '#CBD5E1',
@@ -413,7 +416,9 @@ export default function NeutronMonitor() {
             margin: '6px 0 0',
             fontFamily: 'var(--font-mono)'
           }}>
-            NMDB Network · Global Secondary Neutron Station Telemetry & Cosmic Ray Modulation
+            {isThai
+              ? 'เครือข่าย NMDB · ข้อมูลโทรมาตรสถานีตรวจวัดนิวตรอนทุติยภูมิและการมอดูเลตของรังสีคอสมิกทั่วโลก'
+              : 'NMDB Network · Global Secondary Neutron Station Telemetry & Cosmic Ray Modulation'}
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
@@ -436,7 +441,7 @@ export default function NeutronMonitor() {
             }}
           >
             <MapIcon size={15} />
-            <span>GLOBAL EARTH MAP</span>
+            <span>{isThai ? 'แผนที่โลกแบบโต้ตอบ' : 'GLOBAL EARTH MAP'}</span>
           </Link>
           <StatusBadge status={series.length ? 'normal' : 'offline'} />
           <button
@@ -450,7 +455,7 @@ export default function NeutronMonitor() {
             }}
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-            <span>{loading ? 'REFRESHING...' : 'REFRESH'}</span>
+            <span>{loading ? (isThai ? 'กำลังรีเฟรช...' : 'REFRESHING...') : (isThai ? '↺ รีเฟรช' : 'REFRESH')}</span>
           </button>
         </div>
       </div>
@@ -492,7 +497,7 @@ export default function NeutronMonitor() {
               transition: 'all 0.15s ease'
             }}
           >
-            % VARIATION (RELATIVE)
+            {isThai ? 'การแปรผัน % (สัมพัทธ์)' : '% VARIATION (RELATIVE)'}
           </button>
           <button
             onClick={() => setViewMode('rate')}
@@ -514,7 +519,7 @@ export default function NeutronMonitor() {
               transition: 'all 0.15s ease'
             }}
           >
-            COUNT RATE (COUNTS/S)
+            {isThai ? 'อัตรานับ (นิวตรอน/วินาที)' : 'COUNT RATE (COUNTS/S)'}
           </button>
         </div>
 
@@ -577,7 +582,7 @@ export default function NeutronMonitor() {
                 letterSpacing: 0.5,
                 fontWeight: 700
               }}>
-                STATIONS ({activeCount}/{STATIONS.length})
+                {isThai ? 'สถานี' : 'STATIONS'} ({activeCount}/{STATIONS.length})
               </span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                 {/* Multi-Select Toggle Function */}
@@ -598,7 +603,7 @@ export default function NeutronMonitor() {
                   }}
                 >
                   <Layers size={11} />
-                  <span>{isMultiSelect ? 'MULTI ON' : '+ MULTI'}</span>
+                  <span>{isMultiSelect ? (isThai ? 'หลายสถานี' : 'MULTI ON') : (isThai ? '+ หลายสถานี' : '+ MULTI')}</span>
                 </button>
 
                 {/* Quick actions for multi-select */}
@@ -618,7 +623,7 @@ export default function NeutronMonitor() {
                       }}
                     >
                       <Sparkles size={10} />
-                      <span>KEY</span>
+                      <span>{isThai ? 'หลัก' : 'KEY'}</span>
                     </button>
                     <button
                       onClick={selectAllStations}
@@ -634,7 +639,7 @@ export default function NeutronMonitor() {
                       }}
                     >
                       <CheckSquare size={10} />
-                      <span>ALL</span>
+                      <span>{isThai ? 'ทั้งหมด' : 'ALL'}</span>
                     </button>
                     <button
                       onClick={clearAllStations}
@@ -650,7 +655,7 @@ export default function NeutronMonitor() {
                       }}
                     >
                       <Square size={10} />
-                      <span>CLEAR</span>
+                      <span>{isThai ? 'ล้าง' : 'CLEAR'}</span>
                     </button>
                   </>
                 )}
@@ -670,7 +675,7 @@ export default function NeutronMonitor() {
                 type="text"
                 value={stationSearch}
                 onChange={e => setStationSearch(e.target.value)}
-                placeholder="Search station or city..."
+                placeholder={isThai ? 'ค้นหาสถานีหรือเมือง...' : 'Search station or city...'}
                 style={{
                   background: 'transparent',
                   border: 'none',
@@ -693,9 +698,9 @@ export default function NeutronMonitor() {
               gap: 3
             }}>
               {[
-                { key: 'active', label: 'ACTIVE', count: activeStationsTotal, color: '#10B981' },
-                { key: 'offline', label: 'OFFLINE', count: offlineStationsTotal, color: '#64748B' },
-                { key: 'all', label: 'ALL', count: STATIONS.length, color: isLight ? '#6D28D9' : '#C084FC' }
+                { key: 'active', label: isThai ? 'เปิดใช้งาน' : 'ACTIVE', count: activeStationsTotal, color: '#10B981' },
+                { key: 'offline', label: isThai ? 'ออฟไลน์' : 'OFFLINE', count: offlineStationsTotal, color: '#64748B' },
+                { key: 'all', label: isThai ? 'ทั้งหมด' : 'ALL', count: STATIONS.length, color: isLight ? '#6D28D9' : '#C084FC' }
               ].map(tab => {
                 const isSelected = statusFilter === tab.key
                 return (
@@ -869,8 +874,12 @@ export default function NeutronMonitor() {
           {/* Main Chart */}
           {loading && series.length === 0 ? <LoadingSpinner /> : (
             <Card
-              title={viewMode === 'variation' ? "NEUTRON COUNT RATE — MULTI STATION VARIATION" : "NEUTRON COUNT RATE — ABSOLUTE FLUX"}
-              subtitle="SECONDARY NEUTRON FLUX (PRESSURE CORRECTED · NMDB NETWORK)"
+              title={
+                viewMode === 'variation'
+                  ? (isThai ? 'อัตราการนับนิวตรอน — การแปรผันหลายสถานี' : 'NEUTRON COUNT RATE — MULTI STATION VARIATION')
+                  : (isThai ? 'อัตราการนับนิวตรอน — ฟลักซ์สัมบูรณ์' : 'NEUTRON COUNT RATE — ABSOLUTE FLUX')
+              }
+              subtitle={isThai ? 'ฟลักซ์นิวตรอนทุติยภูมิ (ปรับแก้ความกดอากาศแล้ว · เครือข่าย NMDB)' : 'SECONDARY NEUTRON FLUX (PRESSURE CORRECTED · NMDB NETWORK)'}
               style={{
                 background: isLight ? '#FFFFFF' : undefined,
                 boxShadow: isLight ? '0 4px 20px rgba(0,0,0,0.06)' : undefined,
@@ -925,10 +934,10 @@ export default function NeutronMonitor() {
         onTabChange={setActiveTab}
         accentColor={isLight ? '#7C3AED' : '#C084FC'}
         tabs={[
-          { id: 'usage', label: '01. USAGE (การใช้งาน)' },
-          { id: 'impacts', label: '02. IMPACTS (ผลกระทบ)' },
-          { id: 'details', label: '03. DETAILS (ข้อมูลอุปกรณ์)' },
-          { id: 'credits', label: '04. DATA SOURCE & CREDITS (แหล่งข้อมูล)' }
+          { id: 'usage', label: t('guide_tabs.usage') },
+          { id: 'impacts', label: t('guide_tabs.impacts') },
+          { id: 'details', label: t('guide_tabs.details') },
+          { id: 'credits', label: t('guide_tabs.credits') }
         ]}
       >
         {activeTab === 'usage' && (

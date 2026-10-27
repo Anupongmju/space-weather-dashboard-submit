@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import ReactECharts from 'echarts-for-react'
 import { fetchAndSaveSis, loadSis } from '../../services/aceService'
 import { loadSolar1 } from '../../services/radiationService'
@@ -16,6 +17,8 @@ import { createTimeAxisLabel, getMidnightTimestamps, getMidnightDividerMarkLines
 import { useTheme } from '../../context/ThemeContext'
 
 export default function Sis() {
+  const { t, i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const { theme } = useTheme()
   const isLight = theme === 'light'
 
@@ -291,7 +294,7 @@ export default function Sis() {
             margin: 0,
             letterSpacing: -0.5
           }}>
-            HIGH-ENERGY PROTONS (SIS / STIS)
+            {isThai ? 'โปรตอนพลังงานสูง (SIS / STIS)' : 'HIGH-ENERGY PROTONS (SIS / STIS)'}
           </h1>
           <p style={{
             color: isLight ? '#475569' : '#CBD5E1',
@@ -299,13 +302,15 @@ export default function Sis() {
             margin: '6px 0 0',
             fontFamily: 'var(--font-mono)'
           }}>
-            Solar Isotope Spectrometer &amp; STIS · High-Energy Proton Flux (&gt;10 &amp; &gt;30 MeV)
+            {isThai
+              ? 'สเปกโตรมิเตอร์ไอโซโทปสุริยะ & STIS · ฟลักซ์โปรตอนพลังงานสูง (>10 & >30 MeV)'
+              : 'Solar Isotope Spectrometer & STIS · High-Energy Proton Flux (>10 & >30 MeV)'}
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           {panLoading && (
             <span style={{ fontSize: 14, color: isLight ? '#059669' : '#34D399', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-              ◀ LOADING HISTORICAL DATA...
+              {isThai ? '◀ กำลังโหลดข้อมูลย้อนหลัง...' : '◀ LOADING HISTORICAL DATA...'}
             </span>
           )}
           <StatusBadge status={data.length ? 'normal' : 'offline'} />
@@ -318,7 +323,7 @@ export default function Sis() {
               cursor: fetching ? 'not-allowed' : 'pointer', opacity: fetching ? 0.6 : 1
             }}
           >
-            {fetching ? 'FETCHING...' : 'REFRESH'}
+            {fetching ? (isThai ? 'กำลังดึง...' : 'FETCHING...') : (isThai ? 'รีเฟรช' : 'REFRESH')}
           </button>
         </div>
       </div>
@@ -355,7 +360,7 @@ export default function Sis() {
                 transition: 'all 0.15s'
               }}
             >
-              {s === 'SOLAR1' ? 'SOLAR-1 (STIS)' : s === 'BOTH' ? 'BOTH (ACE + SOLAR-1)' : 'ACE'}
+              {s === 'SOLAR1' ? 'SOLAR-1 (STIS)' : s === 'BOTH' ? (isThai ? 'ทั้งคู่ (ACE + SOLAR-1)' : 'BOTH (ACE + SOLAR-1)') : 'ACE'}
             </button>
           ))}
         </div>
@@ -372,7 +377,7 @@ export default function Sis() {
 
       {loading ? <LoadingSpinner /> : (
         <Card
-          title="SIS / STIS HIGH ENERGY PROTON FLUX"
+          title={isThai ? "ฟลักซ์โปรตอนพลังงานสูง SIS / STIS" : "SIS / STIS HIGH ENERGY PROTON FLUX"}
           style={{
             marginBottom: 20,
             background: isLight ? '#FFFFFF' : undefined,
@@ -383,7 +388,7 @@ export default function Sis() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               {panLoading && (
                 <span style={{ fontSize: 13, color: isLight ? '#059669' : '#34D399', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-                  ◀ LOADING HISTORICAL DATA...
+                  {isThai ? '◀ กำลังโหลดข้อมูลย้อนหลัง...' : '◀ LOADING HISTORICAL DATA...'}
                 </span>
               )}
               <ExportChartMenu
@@ -422,10 +427,10 @@ export default function Sis() {
         onTabChange={setActiveTab}
         accentColor={isLight ? '#059669' : '#34D399'}
         tabs={[
-          { id: 'usage', label: '01. USAGE (การใช้งาน)' },
-          { id: 'impacts', label: '02. IMPACTS (ผลกระทบ)' },
-          { id: 'details', label: '03. DETAILS (ข้อมูลอุปกรณ์)' },
-          { id: 'credits', label: '04. DATA SOURCE & CREDITS (แหล่งข้อมูล)' }
+          { id: 'usage', label: t('guide_tabs.usage') },
+          { id: 'impacts', label: t('guide_tabs.impacts') },
+          { id: 'details', label: t('guide_tabs.details') },
+          { id: 'credits', label: t('guide_tabs.credits') }
         ]}
       >
         {activeTab === 'usage' && (

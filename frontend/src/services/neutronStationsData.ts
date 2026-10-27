@@ -25,7 +25,7 @@ export const NEUTRON_STATIONS: NeutronStation[] = [
     lat: 43.25,
     lon: 76.92,
     altitude: 3340,
-    cutoffRigidity: 6.69,
+    cutoffRigidity: 5.90,
     detectorType: '18-NM-64',
     status: 'active',
     rawName: 'ALma'
@@ -97,7 +97,7 @@ export const NEUTRON_STATIONS: NeutronStation[] = [
     lat: -16.32,
     lon: -68.15,
     altitude: 5240,
-    cutoffRigidity: 12.53,
+    cutoffRigidity: 11.80,
     detectorType: '12-NM-64',
     status: 'offline',
     rawName: 'Chacaltaya'
@@ -169,7 +169,7 @@ export const NEUTRON_STATIONS: NeutronStation[] = [
     lat: 68.35,
     lon: -133.72,
     altitude: 21,
-    cutoffRigidity: 0.18,
+    cutoffRigidity: 0.30,
     detectorType: '18-NM-64',
     status: 'active',
     rawName: 'Inuvik'
@@ -267,7 +267,7 @@ export const NEUTRON_STATIONS: NeutronStation[] = [
     altitude: 30,
     cutoffRigidity: 0.22,
     detectorType: '6-NM-64',
-    status: 'offline',
+    status: 'active',
     rawName: 'Mawson'
   },
   {
@@ -421,7 +421,7 @@ export const NEUTRON_STATIONS: NeutronStation[] = [
     lat: -90.00,
     lon: 0.00,
     altitude: 2820,
-    cutoffRigidity: 0.00,
+    cutoffRigidity: 0.10,
     detectorType: '3-NM-64',
     status: 'active',
     rawName: 'SouthPole'
@@ -457,7 +457,7 @@ export const NEUTRON_STATIONS: NeutronStation[] = [
     lat: 76.58,
     lon: -68.42,
     altitude: 260,
-    cutoffRigidity: 0.00,
+    cutoffRigidity: 0.30,
     detectorType: '6-NM-64',
     status: 'active',
     rawName: 'Thule'
@@ -469,7 +469,7 @@ export const NEUTRON_STATIONS: NeutronStation[] = [
     lat: 71.58,
     lon: 129.00,
     altitude: 10,
-    cutoffRigidity: 0.53,
+    cutoffRigidity: 0.48,
     detectorType: '18-NM-64',
     status: 'active',
     rawName: 'TixieBay'
@@ -531,7 +531,7 @@ export const NEUTRON_STATIONS: NeutronStation[] = [
     altitude: 2565,
     cutoffRigidity: 16.80,
     detectorType: '18-NM-64',
-    status: 'offline',
+    status: 'active',
     rawName: 'DoiInthanon'
   },
   {
@@ -541,9 +541,9 @@ export const NEUTRON_STATIONS: NeutronStation[] = [
     lat: -74.60,
     lon: 164.20,
     altitude: 29,
-    cutoffRigidity: 0.00,
+    cutoffRigidity: 0.30,
     detectorType: '18-NM-64',
-    status: 'offline',
+    status: 'active',
     rawName: 'JangBogo'
   },
   {
@@ -569,6 +569,149 @@ export const NEUTRON_STATIONS: NeutronStation[] = [
     detectorType: '18-NM-64',
     status: 'offline',
     rawName: 'Haleakala'
+  },
+  {
+    id: 'SOPB',
+    name: 'South Pole Bare',
+    country: 'USA (Antarctica)',
+    lat: -90.0,
+    lon: 0.0,
+    altitude: 2820,
+    cutoffRigidity: 0.10,
+    detectorType: 'Bare-NM',
+    status: 'active',
+    rawName: 'SouthPoleBare',
+    description: 'South Pole bare (unshielded) neutron detector at Amundsen-Scott Station.'
+  },
+  {
+    id: 'DOMC',
+    name: 'Dome C',
+    country: 'Italy/France (Antarctica)',
+    lat: -75.1,
+    lon: 123.3,
+    altitude: 3233,
+    cutoffRigidity: 0.01,
+    detectorType: 'Mini-NM',
+    status: 'active',
+    rawName: 'DomeC',
+    description: 'Concordia Station high-plateau polar monitor in Antarctica.'
+  },
+  {
+    id: 'DOMB',
+    name: 'Dome C Bare',
+    country: 'Italy/France (Antarctica)',
+    lat: -75.1,
+    lon: 123.3,
+    altitude: 3233,
+    cutoffRigidity: 0.01,
+    detectorType: 'Bare-NM',
+    status: 'active',
+    rawName: 'DomeCBare',
+    description: 'Concordia Station bare neutron monitor at high-altitude Antarctic plateau.'
+  },
+  {
+    id: 'CALM',
+    name: 'Castilla-La Mancha',
+    country: 'Spain',
+    lat: 40.51,
+    lon: -3.35,
+    altitude: 708,
+    cutoffRigidity: 6.95,
+    detectorType: '18-NM-64',
+    status: 'active',
+    rawName: 'CastillaLaMancha',
+    description: 'University of Alcala cosmic ray observatory in central Spain.'
+  },
+  {
+    id: 'BKSN',
+    name: 'Baksan',
+    country: 'Russia',
+    lat: 43.28,
+    lon: 42.69,
+    altitude: 1700,
+    cutoffRigidity: 5.70,
+    detectorType: '6-NM-64',
+    status: 'active',
+    rawName: 'Baksan',
+    description: 'Baksan Neutrino Observatory in the North Caucasus mountains.'
+  },
+  {
+    id: 'LMKS',
+    name: 'Lomnicky Stit',
+    country: 'Slovakia',
+    lat: 49.20,
+    lon: 20.22,
+    altitude: 2634,
+    cutoffRigidity: 3.84,
+    detectorType: '8-NM-64',
+    status: 'active',
+    rawName: 'LomnickyStit',
+    description: 'High Tatra Mountains cosmic ray station in Slovakia.'
+  },
+  {
+    id: 'JUNG1',
+    name: 'Jungfraujoch NM64',
+    country: 'Switzerland',
+    lat: 46.55,
+    lon: 7.98,
+    altitude: 3475,
+    cutoffRigidity: 4.49,
+    detectorType: '3-NM-64',
+    status: 'active',
+    rawName: 'JungfraujochNM64',
+    description: 'High Altitude Research Station Jungfraujoch NM64 monitor in the Swiss Alps.'
+  },
+  {
+    id: 'IRK2',
+    name: 'Irkutsk 2',
+    country: 'Russia',
+    lat: 51.80,
+    lon: 100.80,
+    altitude: 2000,
+    cutoffRigidity: 3.64,
+    detectorType: '6-NM-64',
+    status: 'active',
+    rawName: 'Irkutsk2',
+    description: 'Sayan Solar Observatory cosmic ray station (altitude 2000m).'
+  },
+  {
+    id: 'NANM',
+    name: 'Nor-Amberd',
+    country: 'Armenia',
+    lat: 40.37,
+    lon: 44.25,
+    altitude: 2000,
+    cutoffRigidity: 7.10,
+    detectorType: '18-NM-64',
+    status: 'active',
+    rawName: 'NorAmberd',
+    description: 'Aragats Space Environmental Center station on Mount Aragats.'
+  },
+  {
+    id: 'ICRB',
+    name: 'Izana Bare',
+    country: 'Spain (Canary Islands)',
+    lat: 28.30,
+    lon: -16.50,
+    altitude: 2390,
+    cutoffRigidity: 11.50,
+    detectorType: 'Bare-NM',
+    status: 'active',
+    rawName: 'IzanaBare',
+    description: 'Izana Atmospheric Observatory bare monitor on Tenerife, Canary Islands.'
+  },
+  {
+    id: 'ICRO',
+    name: 'Izana NM64',
+    country: 'Spain (Canary Islands)',
+    lat: 28.30,
+    lon: -16.50,
+    altitude: 2390,
+    cutoffRigidity: 11.50,
+    detectorType: '3-NM-64',
+    status: 'active',
+    rawName: 'IzanaNM64',
+    description: 'Izana Atmospheric Observatory NM64 monitor on Tenerife, Canary Islands.'
   }
 ];
 
@@ -878,5 +1021,474 @@ export function getGLE77MarkerStyle(
         hasPulse: false,
         zIndex: 15
       };
+  }
+}
+
+
+// ═════════════════════════════════════════════════════════════════════════
+// ── FORBUSH DECREASE (JAN 2026 EVENT) DATASET ──
+// Baseline: 15–19 Jan 2026 hourly average
+// Trough / Minimum: 20–23 Jan 2026 shock arrival
+// Sources: NMDB (57 stations) + PSNM (PostgreSQL DB) + MAWSON (PostgreSQL DB)
+// ═════════════════════════════════════════════════════════════════════════
+
+export type ForbushTier = 'deep' | 'moderate' | 'mild' | 'slight' | 'none';
+
+export interface ForbushStationData {
+  stationId: string;
+  decreasePercent: number; // e.g. -22.19 (%)
+  baseline: number;        // Baseline count rate (Jan 15–19 avg)
+  troughCount: number;     // Minimum count rate during event
+  troughTime: string;      // Timestamp of minimum (UTC)
+  tier: ForbushTier;
+  tierLabel: string;       // e.g. 'Deep Decrease (≥ 20%)'
+  notes?: string;
+}
+
+export const FORBUSH_DATA: Record<string, ForbushStationData> = {
+  SOPB: {
+    stationId: 'SOPB',
+    decreasePercent: -23.76,
+    baseline: 118.55,
+    troughCount: 90.39,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'deep',
+    tierLabel: 'Deep Decrease (≥ 20%)',
+    notes: 'South Pole Bare (~0.1 GV) registered -23.76% decrease; trough at 20/01 00:00 UTC'
+  },
+  DOMC: {
+    stationId: 'DOMC',
+    decreasePercent: -22.65,
+    baseline: 15.26,
+    troughCount: 11.81,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'deep',
+    tierLabel: 'Deep Decrease (≥ 20%)',
+    notes: 'Dome C mini NM (~0.01 GV) registered -22.65% decrease; trough at 20/01 00:00 UTC'
+  },
+  SOPO: {
+    stationId: 'SOPO',
+    decreasePercent: -22.19,
+    baseline: 250.1,
+    troughCount: 194.6,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'deep',
+    tierLabel: 'Deep Decrease (≥ 20%)',
+    notes: 'South Pole (~0.1 GV) registered -22.19% decrease; trough at 20/01 00:00 UTC'
+  },
+  CALG: {
+    stationId: 'CALG',
+    decreasePercent: -22.05,
+    baseline: 257.95,
+    troughCount: 201.09,
+    troughTime: '20/01 01:00 UTC',
+    tier: 'deep',
+    tierLabel: 'Deep Decrease (≥ 20%)',
+    notes: 'Calgary (~1.08 GV) registered -22.05% decrease; trough at 20/01 01:00 UTC'
+  },
+  IRK2: {
+    stationId: 'IRK2',
+    decreasePercent: -21.41,
+    baseline: 318.66,
+    troughCount: 250.45,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'deep',
+    tierLabel: 'Deep Decrease (≥ 20%)',
+    notes: 'Irkutsk 2 (~3.64 GV) registered -21.41% decrease; trough at 20/01 00:00 UTC'
+  },
+  NEWK: {
+    stationId: 'NEWK',
+    decreasePercent: -20.57,
+    baseline: 84.06,
+    troughCount: 66.77,
+    troughTime: '20/01 01:00 UTC',
+    tier: 'deep',
+    tierLabel: 'Deep Decrease (≥ 20%)',
+    notes: 'Newark (~2.4 GV) registered -20.57% decrease; trough at 20/01 01:00 UTC'
+  },
+  DOMB: {
+    stationId: 'DOMB',
+    decreasePercent: -20.38,
+    baseline: 4.4,
+    troughCount: 3.51,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'deep',
+    tierLabel: 'Deep Decrease (≥ 20%)',
+    notes: 'Dome C mini NM (bare) (~0.01 GV) registered -20.38% decrease; trough at 20/01 00:00 UTC'
+  },
+  NAIN: {
+    stationId: 'NAIN',
+    decreasePercent: -20.36,
+    baseline: 184.48,
+    troughCount: 146.93,
+    troughTime: '20/01 01:00 UTC',
+    tier: 'deep',
+    tierLabel: 'Deep Decrease (≥ 20%)',
+    notes: 'Nain (~0.3 GV) registered -20.36% decrease; trough at 20/01 01:00 UTC'
+  },
+  OULU: {
+    stationId: 'OULU',
+    decreasePercent: -20.26,
+    baseline: 92.91,
+    troughCount: 74.08,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'deep',
+    tierLabel: 'Deep Decrease (≥ 20%)',
+    notes: 'Oulu (~0.81 GV) registered -20.26% decrease; trough at 20/01 00:00 UTC'
+  },
+  PWNK: {
+    stationId: 'PWNK',
+    decreasePercent: -20.18,
+    baseline: 188.38,
+    troughCount: 150.38,
+    troughTime: '20/01 01:00 UTC',
+    tier: 'deep',
+    tierLabel: 'Deep Decrease (≥ 20%)',
+    notes: 'Peawanuck (~0.3 GV) registered -20.18% decrease; trough at 20/01 01:00 UTC'
+  },
+  KERG: {
+    stationId: 'KERG',
+    decreasePercent: -20.12,
+    baseline: 196.04,
+    troughCount: 156.59,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'deep',
+    tierLabel: 'Deep Decrease (≥ 20%)',
+    notes: 'Kerguelen (~1.14 GV) registered -20.12% decrease; trough at 20/01 00:00 UTC'
+  },
+  LMKS: {
+    stationId: 'LMKS',
+    decreasePercent: -20.05,
+    baseline: 393.17,
+    troughCount: 314.32,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'deep',
+    tierLabel: 'Deep Decrease (≥ 20%)',
+    notes: 'Lomnicky Stit (~3.84 GV) registered -20.05% decrease; trough at 20/01 00:00 UTC'
+  },
+  JUNG1: {
+    stationId: 'JUNG1',
+    decreasePercent: -20.01,
+    baseline: 332.39,
+    troughCount: 265.87,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'deep',
+    tierLabel: 'Deep Decrease (≥ 20%)',
+    notes: 'NM64 Jungfraujoch (~4.49 GV) registered -20.01% decrease; trough at 20/01 00:00 UTC'
+  },
+  JUNG: {
+    stationId: 'JUNG',
+    decreasePercent: -19.83,
+    baseline: 142.26,
+    troughCount: 114.05,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'moderate',
+    tierLabel: 'Moderate Decrease (15% - 20%)',
+    notes: 'IGY Jungfraujoch (~4.49 GV) registered -19.83% decrease; trough at 20/01 00:00 UTC'
+  },
+  APTY: {
+    stationId: 'APTY',
+    decreasePercent: -19.74,
+    baseline: 150.24,
+    troughCount: 120.58,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'moderate',
+    tierLabel: 'Moderate Decrease (15% - 20%)',
+    notes: 'Apatity (~0.65 GV) registered -19.74% decrease; trough at 20/01 00:00 UTC'
+  },
+  FSMT: {
+    stationId: 'FSMT',
+    decreasePercent: -19.72,
+    baseline: 185.33,
+    troughCount: 148.78,
+    troughTime: '20/01 01:00 UTC',
+    tier: 'moderate',
+    tierLabel: 'Moderate Decrease (15% - 20%)',
+    notes: 'Fort Smith (~0.3 GV) registered -19.72% decrease; trough at 20/01 01:00 UTC'
+  },
+  THUL: {
+    stationId: 'THUL',
+    decreasePercent: -19.52,
+    baseline: 108.27,
+    troughCount: 87.14,
+    troughTime: '20/01 01:00 UTC',
+    tier: 'moderate',
+    tierLabel: 'Moderate Decrease (15% - 20%)',
+    notes: 'Thule (~0.3 GV) registered -19.52% decrease; trough at 20/01 01:00 UTC'
+  },
+  IRKT: {
+    stationId: 'IRKT',
+    decreasePercent: -19.35,
+    baseline: 115.96,
+    troughCount: 93.52,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'moderate',
+    tierLabel: 'Moderate Decrease (15% - 20%)',
+    notes: 'Irkutsk (~3.64 GV) registered -19.35% decrease; trough at 20/01 00:00 UTC'
+  },
+  TXBY: {
+    stationId: 'TXBY',
+    decreasePercent: -19.19,
+    baseline: 93.38,
+    troughCount: 75.46,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'moderate',
+    tierLabel: 'Moderate Decrease (15% - 20%)',
+    notes: 'Tixie Bay (~0.48 GV) registered -19.19% decrease; trough at 20/01 00:00 UTC'
+  },
+  YKTK: {
+    stationId: 'YKTK',
+    decreasePercent: -19.18,
+    baseline: 190.94,
+    troughCount: 154.32,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'moderate',
+    tierLabel: 'Moderate Decrease (15% - 20%)',
+    notes: 'Yakutsk (~1.65 GV) registered -19.18% decrease; trough at 20/01 00:00 UTC'
+  },
+  INVK: {
+    stationId: 'INVK',
+    decreasePercent: -18.99,
+    baseline: 165.86,
+    troughCount: 134.37,
+    troughTime: '20/01 01:00 UTC',
+    tier: 'moderate',
+    tierLabel: 'Moderate Decrease (15% - 20%)',
+    notes: 'Inuvik (~0.3 GV) registered -18.99% decrease; trough at 20/01 01:00 UTC'
+  },
+  KIEL2: {
+    stationId: 'KIEL2',
+    decreasePercent: -18.95,
+    baseline: 158.76,
+    troughCount: 128.68,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'moderate',
+    tierLabel: 'Moderate Decrease (15% - 20%)',
+    notes: 'KielRT (~2.36 GV) registered -18.95% decrease; trough at 20/01 00:00 UTC'
+  },
+  JBGO: {
+    stationId: 'JBGO',
+    decreasePercent: -18.69,
+    baseline: 234.24,
+    troughCount: 190.47,
+    troughTime: '20/01 03:00 UTC',
+    tier: 'moderate',
+    tierLabel: 'Moderate Decrease (15% - 20%)',
+    notes: 'JangBogo (~0.3 GV) registered -18.69% decrease; trough at 20/01 03:00 UTC'
+  },
+  MWSN: {
+    stationId: 'MWSN',
+    decreasePercent: -18.43,
+    baseline: 12114.42,
+    troughCount: 9881.33,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'moderate',
+    tierLabel: 'Moderate Decrease (15% - 20%)',
+    notes: 'Mawson Antarctic polar monitor observed -18.43% decrease during interplanetary shock passage at 20/01 00:00 UTC'
+  },
+  AATB: {
+    stationId: 'AATB',
+    decreasePercent: -18.4,
+    baseline: 1216.27,
+    troughCount: 992.48,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'moderate',
+    tierLabel: 'Moderate Decrease (15% - 20%)',
+    notes: 'Alma-Ata B (~5.9 GV) registered -18.4% decrease; trough at 20/01 00:00 UTC'
+  },
+  TERA: {
+    stationId: 'TERA',
+    decreasePercent: -18.39,
+    baseline: 102.26,
+    troughCount: 83.46,
+    troughTime: '20/01 04:00 UTC',
+    tier: 'moderate',
+    tierLabel: 'Moderate Decrease (15% - 20%)',
+    notes: 'Terre Adelie (~0.01 GV) registered -18.39% decrease; trough at 20/01 04:00 UTC'
+  },
+  DRBS: {
+    stationId: 'DRBS',
+    decreasePercent: -18.22,
+    baseline: 93.87,
+    troughCount: 76.76,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'moderate',
+    tierLabel: 'Moderate Decrease (15% - 20%)',
+    notes: 'Dourbes (~3.18 GV) registered -18.22% decrease; trough at 20/01 00:00 UTC'
+  },
+  BKSN: {
+    stationId: 'BKSN',
+    decreasePercent: -16.7,
+    baseline: 111.59,
+    troughCount: 92.95,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'moderate',
+    tierLabel: 'Moderate Decrease (15% - 20%)',
+    notes: 'Baksan (~5.7 GV) registered -16.7% decrease; trough at 20/01 00:00 UTC'
+  },
+  MXCO: {
+    stationId: 'MXCO',
+    decreasePercent: -16.61,
+    baseline: 209.61,
+    troughCount: 174.79,
+    troughTime: '20/01 01:00 UTC',
+    tier: 'moderate',
+    tierLabel: 'Moderate Decrease (15% - 20%)',
+    notes: 'Mexico (~8.28 GV) registered -16.61% decrease; trough at 20/01 01:00 UTC'
+  },
+  NANM: {
+    stationId: 'NANM',
+    decreasePercent: -16.17,
+    baseline: 241.84,
+    troughCount: 202.74,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'moderate',
+    tierLabel: 'Moderate Decrease (15% - 20%)',
+    notes: 'Nor-Amberd (~7.1 GV) registered -16.17% decrease; trough at 20/01 00:00 UTC'
+  },
+  ROME: {
+    stationId: 'ROME',
+    decreasePercent: -15.14,
+    baseline: 116.58,
+    troughCount: 98.93,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'moderate',
+    tierLabel: 'Moderate Decrease (15% - 20%)',
+    notes: 'Rome (~6.27 GV) registered -15.14% decrease; trough at 20/01 00:00 UTC'
+  },
+  ATHN: {
+    stationId: 'ATHN',
+    decreasePercent: -14.68,
+    baseline: 50.73,
+    troughCount: 43.28,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'mild',
+    tierLabel: 'Mild Decrease (10% - 15%)',
+    notes: 'Athens (~8.53 GV) registered -14.68% decrease; trough at 20/01 00:00 UTC'
+  },
+  CALM: {
+    stationId: 'CALM',
+    decreasePercent: -14.27,
+    baseline: 68.5,
+    troughCount: 58.72,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'mild',
+    tierLabel: 'Mild Decrease (10% - 15%)',
+    notes: 'NM de Castilla la Mancha (~6.95 GV) registered -14.27% decrease; trough at 20/01 00:00 UTC'
+  },
+  PSNM: {
+    stationId: 'PSNM',
+    decreasePercent: -13.17,
+    baseline: 36199.67,
+    troughCount: 31430.67,
+    troughTime: '20/01 09:00 UTC',
+    tier: 'mild',
+    tierLabel: 'Mild Decrease (10% - 15%)',
+    notes: 'Princess Sirindhorn (Doi Inthanon, Thailand) geomagnetic shielding (~16.8 GV) limited decrease to -13.17%; minimum at 20/01 09:00 UTC'
+  },
+  ICRB: {
+    stationId: 'ICRB',
+    decreasePercent: -12.31,
+    baseline: 7.09,
+    troughCount: 6.22,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'mild',
+    tierLabel: 'Mild Decrease (10% - 15%)',
+    notes: 'Izana Cosmic Ray Observatory (bare) (~11.5 GV) registered -12.31% decrease; trough at 20/01 00:00 UTC'
+  },
+  ICRO: {
+    stationId: 'ICRO',
+    decreasePercent: -11.34,
+    baseline: 39.62,
+    troughCount: 35.13,
+    troughTime: '20/01 00:00 UTC',
+    tier: 'mild',
+    tierLabel: 'Mild Decrease (10% - 15%)',
+    notes: 'Izana Cosmic Ray Observatory (~11.5 GV) registered -11.34% decrease; trough at 20/01 00:00 UTC'
+  },
+};
+
+export function getForbushData(stationId: string): ForbushStationData | null {
+  return FORBUSH_DATA[stationId] || null;
+}
+
+// Styling helper for Forbush Decrease Map Markers (Size & Cool Palette)
+export function getForbushMarkerStyle(
+  tier: ForbushTier,
+  isSelected: boolean = false,
+  continuousPercent?: number
+) {
+  const depth = continuousPercent !== undefined ? Math.abs(continuousPercent) : 0;
+  switch (tier) {
+    case 'deep': { // 🟣 Vivid Purple / Deep Violet (≥ 20% drop)
+      const dynamicSize = continuousPercent !== undefined
+        ? Math.round(26 + Math.min(7, Math.max(1, ((depth - 20) / 4) * 7)))
+        : 29;
+      return {
+        color: '#A855F7',
+        glowColor: 'rgba(168, 85, 247, 0.85)',
+        borderColor: isSelected ? '#FFFFFF' : '#F3E8FF',
+        borderWidth: 3,
+        size: dynamicSize,
+        pulseSize: dynamicSize + 10,
+        hasPulse: false,
+        zIndex: 50
+      };
+    }
+    case 'moderate': { // 🔵 Royal Electric Blue (15% - 20% drop)
+      const dynamicSize = continuousPercent !== undefined
+        ? Math.round(16 + Math.min(4.5, Math.max(1, ((depth - 15) / 5) * 4.5)))
+        : 18;
+      return {
+        color: '#2563EB',
+        glowColor: 'rgba(37, 99, 235, 0.75)',
+        borderColor: isSelected ? '#FFFFFF' : '#BFDBFE',
+        borderWidth: 2.2,
+        size: dynamicSize,
+        pulseSize: dynamicSize + 8,
+        hasPulse: false,
+        zIndex: 35
+      };
+    }
+    case 'mild': { // 💠 Cyan (10% - 15% drop)
+      const dynamicSize = continuousPercent !== undefined
+        ? Math.round(11 + Math.min(5, Math.max(1, ((depth - 10) / 5) * 5)))
+        : 14;
+      return {
+        color: '#06B6D4',
+        glowColor: 'rgba(6, 182, 212, 0.65)',
+        borderColor: isSelected ? '#FFFFFF' : '#A5F3FC',
+        borderWidth: 1.8,
+        size: dynamicSize,
+        pulseSize: dynamicSize + 8,
+        hasPulse: false,
+        zIndex: 25
+      };
+    }
+    case 'slight': { // 🟢 Soft Emerald (< 10% drop)
+      return {
+        color: '#10B981',
+        glowColor: 'rgba(16, 185, 129, 0.5)',
+        borderColor: isSelected ? '#FFFFFF' : '#A7F3D0',
+        borderWidth: 1.5,
+        size: 10,
+        pulseSize: 0,
+        hasPulse: false,
+        zIndex: 20
+      };
+    }
+    case 'none':
+    default: {
+      return {
+        color: '#090D16',
+        glowColor: 'rgba(0, 0, 0, 0.4)',
+        borderColor: isSelected ? '#38BDF8' : '#64748B',
+        borderWidth: 1.5,
+        size: 7,
+        pulseSize: 0,
+        hasPulse: false,
+        zIndex: 15
+      };
+    }
   }
 }

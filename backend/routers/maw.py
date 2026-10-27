@@ -38,12 +38,38 @@ def fetch_specific(year: int, doy: int):
 
 import datetime
 
+def sanitize_row(r):
+    year = r.get('year')
+    if not year and r.get('time_tag'):
+        try:
+            year = int(r['time_tag'][:4])
+        except Exception:
+            pass
+
+    max_cutoff = 24000 if (year and year <= 2024) else 18000
+    min_cutoff = 9000
+
+    if r.get('nm_corrected') is not None and (r['nm_corrected'] > max_cutoff or r['nm_corrected'] < min_cutoff):
+        r['nm_corrected'] = None
+
+    if r.get('nm_uncorrected') is not None and (r['nm_uncorrected'] > (max_cutoff + 3000) or r['nm_uncorrected'] < min_cutoff):
+        r['nm_uncorrected'] = None
+
+    if r.get('time_tag'):
+        t = str(r['time_tag']).strip()
+        if not t.endswith('Z') and 'T' not in t:
+            r['time_tag'] = t.replace(' ', 'T') + 'Z'
+        elif not t.endswith('Z'):
+            r['time_tag'] = t + 'Z'
+
+    return r
+
 def decimate(rows, max_points=2200):
     n = len(rows)
     if n <= max_points:
-        return rows
+        return [sanitize_row(r) for r in rows]
     step = (n + max_points - 1) // max_points
-    return rows[::step]
+    return [sanitize_row(r) for r in rows[::step]]
 
 @router.get("/data")
 def get_data(limit: int = 1440, start_date: Optional[str] = None, end_date: Optional[str] = None, full_resolution: bool = False):
@@ -73,7 +99,7 @@ def get_data(limit: int = 1440, start_date: Optional[str] = None, end_date: Opti
                 ORDER BY time_tag ASC
             """
         rows = query(sql, (s, e))
-        return rows if full_resolution else decimate(rows)
+        return [sanitize_row(r) for r in rows] if full_resolution else decimate(rows)
 
     if limit <= 0:
         sql = "SELECT * FROM cosmic_maw WHERE minute = 0 AND nm_corrected > 0 ORDER BY time_tag ASC"
@@ -101,7 +127,7 @@ def get_data(limit: int = 1440, start_date: Optional[str] = None, end_date: Opti
             ORDER BY time_tag ASC
         """
     rows = query(sql, (cutoff_str, max_t_str))
-    return rows if full_resolution else decimate(rows)
+    return [sanitize_row(r) for r in rows] if full_resolution else decimate(rows)
 
 @router.get("/data/range")
 def get_data_range(start: str, end: str):

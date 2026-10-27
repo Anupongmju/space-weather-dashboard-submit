@@ -85,3 +85,12 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# AI and Assistant Folders
+.gemini/
+.codex/
+.impeccable/
+
+# Scratch & Temporary Testing Scripts
+scratch/
+check_*.py

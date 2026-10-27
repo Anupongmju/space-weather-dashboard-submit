@@ -5,21 +5,21 @@ import { X, ExternalLink, Activity, Compass, ShieldAlert, Mountain, RefreshCw } 
 import {
   NeutronStation,
   getRigidityColor,
-  getShieldingDescription,
-  getGLE77Data,
-  getGLE77MarkerStyle
+  getForbushData
 } from '../../services/neutronStationsData'
-import { loadNeutron, fetchAndSaveNeutron } from '../../services/cosmicService'
+import { loadNeutron, fetchAndSaveNeutron, loadForbushTimeline, loadGLE77Timeline } from '../../services/cosmicService'
 import { formatUTCTime } from '../../utils/formatters'
 
 interface StationDetailDrawerProps {
   station: NeutronStation | null
+  mapMode?: 'rigidity' | 'gle77' | 'forbush'
   onClose: () => void
   onNavigateToFullTelemetry?: (stationId: string) => void
 }
 
 export default function StationDetailDrawer({
   station,
+  mapMode = 'forbush',
   onClose,
   onNavigateToFullTelemetry
 }: StationDetailDrawerProps) {
@@ -27,44 +27,138 @@ export default function StationDetailDrawer({
   const [telemetry, setTelemetry] = useState<any[]>([])
   const [loading, setLoading] = useState(false)
   const [fetching, setFetching] = useState(false)
+  const [activeView, setActiveView] = useState<'event' | 'live'>('event')
+  const [isEventData, setIsEventData] = useState(false)
+  const [hasBaseline, setHasBaseline] = useState(false)
+  const [timelinePeak, setTimelinePeak] = useState<{ peakVal: number; troughTime: string } | null>(null)
+
+  // Switch default view when mapMode or station changes
+  useEffect(() => {
+    setActiveView(mapMode === 'rigidity' ? 'live' : 'event')
+  }, [mapMode, station?.id])
 
   useEffect(() => {
     if (!station) return
     let isMounted = true
     setLoading(true)
 
-    loadNeutron(station.id, 1440)
-      .then(res => {
-        if (!isMounted) return
-        if (Array.isArray(res) && res.length > 0) {
-          setTelemetry(res)
-        } else {
-          setTelemetry([])
-        }
-      })
-      .catch(() => {
-        if (!isMounted) return
-        setTelemetry([])
-      })
-      .finally(() => {
-        if (isMounted) setLoading(false)
-      })
+    if (activeView === 'event' && mapMode === 'forbush') {
+      loadForbushTimeline()
+        .then(payload => {
+          if (!isMounted) return
+          const sIdx = payload.stations.indexOf(station.id)
+          if (sIdx !== -1) {
+            const fbData = getForbushData(station.id)
+            const baseline = fbData?.baseline
+
+            let minVal = 0
+            let minTime = ''
+
+            const points = payload.timestamps.map((tStr, i) => {
+              const pct = payload.data[i][sIdx]
+              if (pct < minVal) {
+                minVal = pct
+                minTime = tStr
+              }
+              const iso = tStr.includes('T') ? tStr : tStr.replace(' ', 'T') + ':00Z'
+              const timeMs = new Date(iso).getTime()
+              const countRate = baseline ? +(baseline * (1 + pct / 100)).toFixed(1) : pct
+              return {
+                time_tag: timeMs,
+                count_rate: countRate,
+                pct: pct
+              }
+            })
+
+            setTelemetry(points)
+            setIsEventData(true)
+            setHasBaseline(!!baseline)
+            setTimelinePeak({
+              peakVal: fbData?.decreasePercent ?? minVal,
+              troughTime: fbData?.troughTime ?? (minTime ? formatUTCTime(minTime, false) : '')
+            })
+          } else {
+            loadLive()
+          }
+        })
+        .catch(err => {
+          console.warn('Failed to load Forbush timeline in drawer:', err)
+          if (isMounted) loadLive()
+        })
+        .finally(() => {
+          if (isMounted) setLoading(false)
+        })
+    } else if (activeView === 'event' && mapMode === 'gle77') {
+      loadGLE77Timeline(30)
+        .then(payload => {
+          if (!isMounted) return
+          const sIdx = payload.stations.indexOf(station.id)
+          if (sIdx !== -1) {
+            const points = payload.timestamps.map((tStr, i) => {
+              const pct = payload.data[i][sIdx]
+              const iso = tStr.includes('T') ? tStr : tStr.replace(' ', 'T') + ':00Z'
+              const timeMs = new Date(iso).getTime()
+              return {
+                time_tag: timeMs,
+                count_rate: pct,
+                pct: pct
+              }
+            })
+            setTelemetry(points)
+            setIsEventData(true)
+            setHasBaseline(false)
+          } else {
+            loadLive()
+          }
+        })
+        .catch(() => {
+          if (isMounted) loadLive()
+        })
+        .finally(() => {
+          if (isMounted) setLoading(false)
+        })
+    } else {
+      loadLive()
+    }
+
+    function loadLive() {
+      loadNeutron(station.id, 1440)
+        .then(res => {
+          if (!isMounted) return
+          if (Array.isArray(res) && res.length > 0) {
+            setTelemetry(res)
+          } else {
+            setTelemetry([])
+          }
+          setIsEventData(false)
+          setHasBaseline(true)
+        })
+        .catch(() => {
+          if (isMounted) {
+            setTelemetry([])
+            setIsEventData(false)
+          }
+        })
+        .finally(() => {
+          if (isMounted) setLoading(false)
+        })
+    }
 
     return () => { isMounted = false }
-  }, [station])
+  }, [station, mapMode, activeView])
 
   if (!station) return null
 
   const color = getRigidityColor(station.cutoffRigidity)
-  const shielding = getShieldingDescription(station.cutoffRigidity)
+
+  const fbData = getForbushData(station.id)
+  const peakVal = fbData?.decreasePercent ?? timelinePeak?.peakVal ?? null
+  const troughTime = fbData?.troughTime ?? timelinePeak?.troughTime ?? ''
 
   const latestPoint = telemetry[telemetry.length - 1]
   const validPoints = telemetry.filter(p => p && p.count_rate > 0)
   const avgCount = validPoints.length
-    ? validPoints.reduce((acc, p) => acc + p.count_rate, 0) / validPoints.length
-    : 0
-  const latestPct = avgCount && latestPoint?.count_rate
-    ? (((latestPoint.count_rate - avgCount) / avgCount) * 100)
+    ? validPoints.reduce((acc, p) => acc + (p.count_rate ?? 0), 0) / validPoints.length
     : 0
 
   const handleRefresh = async () => {
@@ -89,7 +183,7 @@ export default function StationDetailDrawer({
       borderColor: color,
       borderWidth: 1,
       padding: [8, 10],
-      textStyle: { color: '#F8FAFC', fontSize: 14, fontFamily: 'monospace' },
+      textStyle: { color: '#F8FAFC', fontSize: 13, fontFamily: 'monospace' },
       axisPointer: {
         type: 'line',
         lineStyle: { color: `${color}80`, width: 1, type: 'dashed' }
@@ -98,20 +192,26 @@ export default function StationDetailDrawer({
         const p = params[0]
         if (!p || !p.value) return ''
         const rawTime = p.value[0]
-        const timeStr = formatUTCTime(rawTime, true)
+        const timeStr = formatUTCTime(rawTime, false)
         const val = typeof p.value[1] === 'number' ? p.value[1].toFixed(1) : p.value[1]
-        const pct = avgCount && typeof p.value[1] === 'number'
-          ? (((p.value[1] - avgCount) / avgCount) * 100)
-          : 0
+        const pct = p.data && typeof p.data.pct === 'number'
+          ? p.data.pct
+          : (avgCount && typeof p.value[1] === 'number'
+              ? (((p.value[1] - avgCount) / avgCount) * 100)
+              : 0)
+
+        const isDrop = pct < 0
+        const pctColor = isDrop ? '#38BDF8' : '#22C55E'
 
         return `<div style="font-family:monospace;font-size: 13px;line-height:1.6;padding:2px 4px">
           <div style="color:#94A3B8;font-size: 12px;margin-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:2px">
             🕒 <b style="color:#38BDF8">${timeStr}</b>
           </div>
+          ${(hasBaseline || !isEventData) ? `
           <div style="display:flex;align-items:center;gap:6px">
-            <span style="color:${color}">●</span> Count Rate: <b style="color:#FFF">${val}</b> counts/min
-          </div>
-          <div style="color:${pct >= 0 ? '#22C55E' : '#EF4444'};font-size: 13px;margin-top:2px">
+            <span style="color:${color}">●</span> Count Rate: <b style="color:#FFF">${val}</b> counts/s
+          </div>` : ''}
+          <div style="color:${pctColor};font-size: 13px;margin-top:2px">
             Variation: <b>${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</b>
           </div>
         </div>`
@@ -122,7 +222,7 @@ export default function StationDetailDrawer({
       type: 'time',
       splitLine: { show: false },
       axisLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } },
-      axisLabel: { color: '#64748B', fontSize: 12, fontFamily: 'monospace' }
+      axisLabel: { color: '#64748B', fontSize: 11, fontFamily: 'monospace' }
     },
     yAxis: {
       type: 'value',
@@ -130,9 +230,9 @@ export default function StationDetailDrawer({
       splitLine: { show: true, lineStyle: { color: 'rgba(255,255,255,0.05)', type: 'dashed' } },
       axisLabel: {
         color: '#64748B',
-        fontSize: 12,
+        fontSize: 11,
         fontFamily: 'monospace',
-        formatter: (val: number) => val.toLocaleString()
+        formatter: (val: number) => (isEventData && !hasBaseline) ? `${val.toFixed(0)}%` : val.toLocaleString()
       }
     },
     series: [
@@ -141,7 +241,10 @@ export default function StationDetailDrawer({
         type: 'line',
         showSymbol: false,
         smooth: true,
-        data: telemetry.map(t => [t.time_tag, t.count_rate]),
+        data: telemetry.map(t => ({
+          value: [t.time_tag, t.count_rate],
+          pct: t.pct
+        })),
         lineStyle: { width: 2, color },
         areaStyle: {
           color: {
@@ -307,97 +410,131 @@ export default function StationDetailDrawer({
           </span>
         </div>
 
-        {/* Shielding Explanation Card */}
-        <div style={{
-          background: `${color}0D`,
-          borderLeft: `3px solid ${color}`,
-          padding: '10px 12px',
-          borderRadius: '0 3px 3px 0'
-        }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color, fontFamily: 'monospace', marginBottom: 2 }}>
-            🛡️ {shielding.level}
-          </div>
-          <div style={{ fontSize: 14, color: '#CBD5E1', lineHeight: '1.5' }}>
-            {shielding.desc}
-          </div>
-        </div>
 
-        {/* GLE#77 Event Response Card */}
-        {(() => {
-          const gleData = getGLE77Data(station.id, station.cutoffRigidity)
-          const gStyle = getGLE77MarkerStyle(gleData.tier)
-          const tierEmoji = gleData.tier === 'very_high' ? '🟡' : gleData.tier === 'moderate' ? '🟠' : gleData.tier === 'low' ? '🔴' : '⚫'
+
+        {/* Forbush Decrease Peak Badge (Clean & Minimal) */}
+        {mapMode === 'forbush' && peakVal !== null && (() => {
+          const depth = Math.abs(peakVal)
+          const badgeColor = depth >= 20 ? '#A855F7' : depth >= 15 ? '#2563EB' : depth >= 10 ? '#06B6D4' : '#10B981'
           return (
             <div style={{
-              background: gleData.tier === 'very_high' ? 'rgba(250, 204, 21, 0.08)' :
-                          gleData.tier === 'moderate'  ? 'rgba(251, 146, 60, 0.08)' :
-                          gleData.tier === 'low'       ? 'rgba(239, 68, 68, 0.08)' :
-                                                         'rgba(15, 23, 42, 0.6)',
-              border: `1px solid ${gStyle.color}40`,
-              borderLeft: `3px solid ${gStyle.color}`,
-              padding: '10px 12px',
-              borderRadius: '0 3px 3px 0',
               display: 'flex',
-              flexDirection: 'column',
-              gap: 4
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '9px 12px',
+              background: `${badgeColor}15`,
+              border: `1px solid ${badgeColor}40`,
+              borderLeft: `4px solid ${badgeColor}`,
+              borderRadius: 3
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: 12.5, fontWeight: 700, color: gStyle.color, fontFamily: 'monospace' }}>
-                  {tierEmoji} GLE#77 {t('cosmic.event_peak')}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ fontSize: 13, fontWeight: 700, color: badgeColor, fontFamily: 'monospace' }}>
+                  📉 FORBUSH PEAK DROP
                 </span>
-                <span style={{
-                  fontSize: 16,
-                  fontWeight: 800,
-                  fontFamily: "'Orbitron', monospace",
-                  color: gStyle.color
-                }}>
-                  {gleData.increasePercent > 0 ? `+${gleData.increasePercent.toFixed(1)}%` : '0.0%'}
-                </span>
+                {troughTime && (
+                  <span style={{ fontSize: 11, color: '#94A3B8', fontFamily: 'monospace' }}>
+                    ({troughTime})
+                  </span>
+                )}
               </div>
-              <div style={{ fontSize: 12.5, fontWeight: 700, color: '#F1F5F9', fontFamily: 'monospace' }}>
-                {gleData.tierLabel}
-              </div>
-              {gleData.notes && (
-                <div style={{ fontSize: 12, color: '#94A3B8', lineHeight: 1.4 }}>
-                  {gleData.notes}
-                </div>
-              )}
+              <span style={{
+                fontSize: 17,
+                fontWeight: 800,
+                fontFamily: "'Orbitron', monospace",
+                color: badgeColor
+              }}>
+                {peakVal.toFixed(2)}%
+              </span>
             </div>
           )
         })()}
 
-        {/* Live Telemetry Section */}
+        {/* Telemetry Section Header with Event / Live toggle */}
         <div>
           <div style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            marginBottom: 8
+            marginBottom: 8,
+            flexWrap: 'wrap',
+            gap: 6
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <Activity size={13} color={color} />
-              <span style={{ fontSize: 14, fontFamily: "'Orbitron', monospace", color: '#F8FAFC', fontWeight: 600 }}>
-                {t('cosmic.telemetry')}
+              <span style={{ fontSize: 13.5, fontFamily: "'Orbitron', monospace", color: '#F8FAFC', fontWeight: 600 }}>
+                {isEventData
+                  ? (mapMode === 'forbush' ? 'FORBUSH EVENT (19–22 JAN 2026)' : 'GLE#77 EVENT')
+                  : t('cosmic.telemetry')}
               </span>
             </div>
-            <button
-              onClick={handleRefresh}
-              disabled={fetching}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: fetching ? '#64748B' : color,
-                fontSize: 13,
-                fontFamily: 'monospace',
-                cursor: fetching ? 'not-allowed' : 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4
-              }}
-            >
-              <RefreshCw size={11} className={fetching ? 'animate-spin' : ''} />
-              {fetching ? '...' : t('common.refresh').toUpperCase()}
-            </button>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              {(mapMode === 'forbush' || mapMode === 'gle77') && (
+                <div style={{
+                  display: 'inline-flex',
+                  background: 'rgba(255,255,255,0.06)',
+                  borderRadius: 3,
+                  padding: 1,
+                  border: '1px solid rgba(255,255,255,0.1)'
+                }}>
+                  <button
+                    onClick={() => setActiveView('event')}
+                    style={{
+                      border: 'none',
+                      background: activeView === 'event' ? 'rgba(99, 102, 241, 0.45)' : 'transparent',
+                      color: activeView === 'event' ? '#FFF' : '#94A3B8',
+                      fontSize: 11,
+                      fontFamily: 'monospace',
+                      fontWeight: activeView === 'event' ? 700 : 500,
+                      padding: '2px 8px',
+                      borderRadius: 2,
+                      cursor: 'pointer',
+                      transition: 'all 0.15s'
+                    }}
+                  >
+                    Event
+                  </button>
+                  <button
+                    onClick={() => setActiveView('live')}
+                    style={{
+                      border: 'none',
+                      background: activeView === 'live' ? 'rgba(34, 197, 94, 0.35)' : 'transparent',
+                      color: activeView === 'live' ? '#86EFAC' : '#94A3B8',
+                      fontSize: 11,
+                      fontFamily: 'monospace',
+                      fontWeight: activeView === 'live' ? 700 : 500,
+                      padding: '2px 8px',
+                      borderRadius: 2,
+                      cursor: 'pointer',
+                      transition: 'all 0.15s'
+                    }}
+                  >
+                    Live
+                  </button>
+                </div>
+              )}
+
+              {activeView === 'live' && (
+                <button
+                  onClick={handleRefresh}
+                  disabled={fetching}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: fetching ? '#64748B' : color,
+                    fontSize: 12,
+                    fontFamily: 'monospace',
+                    cursor: fetching ? 'not-allowed' : 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 4
+                  }}
+                >
+                  <RefreshCw size={11} className={fetching ? 'animate-spin' : ''} />
+                  {fetching ? '...' : t('common.refresh').toUpperCase()}
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Sparkline / Count Rate Chart */}

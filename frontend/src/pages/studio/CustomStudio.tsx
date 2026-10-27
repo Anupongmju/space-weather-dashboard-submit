@@ -1,6 +1,7 @@
 // frontend/src/pages/studio/CustomStudio.tsx
 import React, { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import {
   Plus,
   Columns,
@@ -29,6 +30,8 @@ import StatusBadge from '../../components/ui/StatusBadge'
 import { useTheme } from '../../context/ThemeContext'
 
 export default function CustomStudio() {
+  const { t, i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const { theme } = useTheme()
   const isLight = theme === 'light'
 
@@ -130,7 +133,7 @@ export default function CustomStudio() {
               transition: 'all 0.15s ease',
             }}
           >
-            <Globe size={13} /> STANDARD OVERVIEW
+            <Globe size={13} /> {isThai ? 'ภาพรวมมาตรฐาน' : 'STANDARD OVERVIEW'}
           </Link>
           <Link
             to="/analysis?view=cosmic"
@@ -152,7 +155,7 @@ export default function CustomStudio() {
               transition: 'all 0.15s ease',
             }}
           >
-            <Satellite size={13} /> COSMIC & HELIOSPHERE (9-TIER)
+            <Satellite size={13} /> {isThai ? 'รังสีคอสมิกและเฮลิโอสเฟียร์ (9 ชั้น)' : 'COSMIC & HELIOSPHERE (9-TIER)'}
           </Link>
           <div
             style={{
@@ -169,7 +172,7 @@ export default function CustomStudio() {
               gap: 6,
             }}
           >
-            <BarChart3 size={13} /> CUSTOM STUDIO 📊
+            <BarChart3 size={13} /> {isThai ? 'สตูดิโอแบบกำหนดเอง 📊' : 'CUSTOM STUDIO 📊'}
           </div>
         </div>
 
@@ -197,7 +200,7 @@ export default function CustomStudio() {
                 letterSpacing: -0.5,
               }}
             >
-              SPACE WEATHER CUSTOM STUDIO
+              {isThai ? 'สตูดิโอวิเคราะห์สภาพอวกาศแบบกำหนดเอง' : 'SPACE WEATHER CUSTOM STUDIO'}
             </h1>
             <p
               style={{
@@ -207,7 +210,7 @@ export default function CustomStudio() {
                 fontFamily: 'var(--font-mono)',
               }}
             >
-              Synchronized {cards.length}-Tier Analytics: {tierSubtitle}
+              {isThai ? `การวิเคราะห์ประสานเวลา ${cards.length} ชั้น: ${tierSubtitle}` : `Synchronized ${cards.length}-Tier Analytics: ${tierSubtitle}`}
             </p>
           </div>
 
@@ -235,7 +238,7 @@ export default function CustomStudio() {
                 }}
               >
                 <Sparkles size={13} color="var(--primary, #38BDF8)" />
-                <span>PRESET: {currentPreset ? currentPreset.name : 'CUSTOM'}</span>
+                <span>{isThai ? 'พรีเซ็ต:' : 'PRESET:'} {currentPreset ? currentPreset.name : (isThai ? 'กำหนดเอง' : 'CUSTOM')}</span>
                 <ChevronDown size={12} />
               </button>
 
@@ -265,7 +268,7 @@ export default function CustomStudio() {
                       textTransform: 'uppercase',
                     }}
                   >
-                    Standard Presets
+                    {isThai ? 'พรีเซ็ตมาตรฐาน' : 'Standard Presets'}
                   </div>
                   {BUILT_IN_PRESETS.map(preset => (
                     <button
@@ -384,7 +387,7 @@ export default function CustomStudio() {
               }}
             >
               <Bookmark size={13} color="#F59E0B" />
-              <span>SAVE</span>
+              <span>{isThai ? 'บันทึก' : 'SAVE'}</span>
             </button>
 
             {/* Reset Button */}
@@ -408,7 +411,7 @@ export default function CustomStudio() {
               }}
             >
               <RotateCcw size={13} />
-              <span>RESET</span>
+              <span>{isThai ? 'รีเซ็ต' : 'RESET'}</span>
             </button>
 
             {/* + ADD GRAPH BUTTON */}
@@ -432,10 +435,10 @@ export default function CustomStudio() {
               }}
             >
               <Plus size={14} />
-              <span>ADD GRAPH ({cards.length})</span>
+              <span>{isThai ? `เพิ่มกราฟ (${cards.length})` : `ADD GRAPH (${cards.length})`}</span>
             </button>
 
-            <StatusBadge status="normal" label="Normal" />
+            <StatusBadge status="normal" label={isThai ? 'ปกติ' : 'Normal'} />
           </div>
         </div>
 
@@ -460,7 +463,7 @@ export default function CustomStudio() {
                   fontFamily: 'var(--font-mono)',
                 }}
               >
-                LAYOUT:
+                {isThai ? 'การจัดวาง:' : 'LAYOUT:'}
               </span>
               <button
                 type="button"
@@ -495,7 +498,7 @@ export default function CustomStudio() {
                   cursor: 'pointer',
                 }}
               >
-                2-COLUMN
+                {isThai ? '2 คอลัมน์' : '2-COLUMN'}
               </button>
               <button
                 type="button"
@@ -530,7 +533,7 @@ export default function CustomStudio() {
                   cursor: 'pointer',
                 }}
               >
-                1-COLUMN
+                {isThai ? '1 คอลัมน์' : '1-COLUMN'}
               </button>
             </div>
 
@@ -562,7 +565,7 @@ export default function CustomStudio() {
                 }}
               >
                 <Activity size={12} />
-                <span>SYNCED TIERS</span>
+                <span>{isThai ? 'ประสานเวลา (Synced)' : 'SYNCED TIERS'}</span>
               </button>
             </div>
           </div>
@@ -599,7 +602,7 @@ export default function CustomStudio() {
             </div>
 
             <h3 style={{ margin: 0, fontSize: 18, fontFamily: 'var(--font-mono)' }}>
-              Your Custom Board is Empty
+              {isThai ? 'บอร์ดของคุณยังว่างเปล่า' : 'Your Custom Board is Empty'}
             </h3>
             <p
               style={{
@@ -610,7 +613,9 @@ export default function CustomStudio() {
                 lineHeight: 1.5,
               }}
             >
-              Click "+ Add Graph" to select telemetry streams from GOES, ACE, Neutron Monitors, Moon CRaTER, or Mars.
+              {isThai
+                ? 'คลิก "+ เพิ่มกราฟ" เพื่อเลือกสตรีมข้อมูลโทรมาตรจาก GOES, ACE, สถานีตรวจวัดนิวตรอน, ดวงจันทร์ CRaTER หรือดาวอังคาร'
+                : 'Click "+ Add Graph" to select telemetry streams from GOES, ACE, Neutron Monitors, Moon CRaTER, or Mars.'}
             </p>
 
             <div style={{ display: 'flex', gap: 10, marginTop: 8, flexWrap: 'wrap' }}>
@@ -632,7 +637,7 @@ export default function CustomStudio() {
                 }}
               >
                 <Plus size={16} />
-                <span>Browse Chart Catalog</span>
+                <span>{isThai ? 'เปิดแคตตาล็อกกราฟ' : 'Browse Chart Catalog'}</span>
               </button>
 
               <button
@@ -653,7 +658,7 @@ export default function CustomStudio() {
                 }}
               >
                 <Sparkles size={16} color="#F59E0B" />
-                <span>Load Solar Storm Preset</span>
+                <span>{isThai ? 'โหลดพรีเซ็ตพายุสุริยะ' : 'Load Solar Storm Preset'}</span>
               </button>
             </div>
           </div>

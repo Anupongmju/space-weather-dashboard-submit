@@ -221,44 +221,41 @@ if not os.path.exists(GOES_NC_DIR):
     GOES_NC_DIR = os.path.join(BASE_DIR, "data", "goes18")
 
 EPOCH_2000 = datetime(2000, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
-_GOES_DIFF_CACHE: Dict[str, Dict[str, Any]] = {}
+_GOES_INT_CACHE: Dict[str, Dict[str, Any]] = {}
 
-DIFF_CHANNELS = [
-    '1-2 MeV', '2-3 MeV', '2-4 MeV', '4-7 MeV',
-    '6-11 MeV', '12-23 MeV', '26-38 MeV', '41-77 MeV',
-    '81-98 MeV', '96-118 MeV', '115-138 MeV', '153-229 MeV', '267-390 MeV',
+INT_CHANNELS = [
+    '>=1 MeV',
+    '>=5 MeV',
+    '>=10 MeV',
+    '>=30 MeV',
+    '>=50 MeV',
+    '>=60 MeV',
+    '>=100 MeV',
+    '>=500 MeV',
 ]
 
-DIFF_CH_MAP = {
-    # Standard MeV format
-    '1-2 MeV': 0, '2-3 MeV': 1, '2-4 MeV': 2, '4-7 MeV': 3,
-    '6-11 MeV': 4, '12-23 MeV': 5, '26-38 MeV': 6, '41-77 MeV': 7,
-    '81-98 MeV': 8, '96-118 MeV': 9, '115-138 MeV': 10, '153-229 MeV': 11, '267-390 MeV': 12,
-    # keV format (GOES Level-2 NC / DB alternate format)
-    '1020-1860 keV': 0, '1900-2300 keV': 1, '2310-3340 keV': 2, '3400-6480 keV': 3,
-    '5840-11000 keV': 4, '11640-23270 keV': 5, '25900-38100 keV': 6, '40300-73400 keV': 7,
-    '83700-98500 keV': 8, '99900-118000 keV': 9, '115000-143000 keV': 10, '160000-242000 keV': 11, '276000-404000 keV': 12,
-    # Integral channels fallback
-    '>=1 MeV': 0, '>1 MeV': 0,
-    '>=5 MeV': 3, '>5 MeV': 3,
-    '>=10 MeV': 5, '>10 MeV': 5,
-    '>=30 MeV': 6, '>30 MeV': 6,
-    '>=50 MeV': 7, '>50 MeV': 7,
-    '>=60 MeV': 7, '>60 MeV': 7,
-    '>=100 MeV': 12, '>100 MeV': 12,
-    '>=500 MeV': 12, '>500 MeV': 12,
+INT_CH_MAP = {
+    '>=1 MeV': 0, '>1 MeV': 0, '>=1 MeV East': 0, '>=1 MeV West': 0, 'P>1': 0, 'P1': 0,
+    '>=5 MeV': 1, '>5 MeV': 1, '>=5 MeV East': 1, '>=5 MeV West': 1, 'P>5': 1, 'P2': 1,
+    '>=10 MeV': 2, '>10 MeV': 2, '>=10 MeV East': 2, '>=10 MeV West': 2, 'P>10': 2, 'P3': 2,
+    '>=30 MeV': 3, '>30 MeV': 3, '>=30 MeV East': 3, '>=30 MeV West': 3, 'P>30': 3, 'P4': 3,
+    '>=50 MeV': 4, '>50 MeV': 4, '>=50 MeV East': 4, '>=50 MeV West': 4, 'P>50': 4, 'P5': 4,
+    '>=60 MeV': 5, '>60 MeV': 5, '>=60 MeV East': 5, '>=60 MeV West': 5, 'P>60': 5, 'P6': 5,
+    '>=100 MeV': 6, '>100 MeV': 6, '>=100 MeV East': 6, '>=100 MeV West': 6, 'P>100': 6, 'P7': 6,
+    '>=500 MeV': 7, '>500 MeV': 7, '>=500 MeV East': 7, '>=500 MeV West': 7, 'P>500': 7, 'P8': 7,
 }
 
 def get_goes_proton_for_date(date_str: str, window_days_before: int = 3, window_days_after: int = 4) -> Dict[str, Any]:
     """
-    Extract GOES-18 SGPS Differential Proton flux for a 1-week window around the event date
+    Extract GOES-18/16 SGPS Integral Proton flux for a 1-week window around the event date
     (default: 3 days before + event day + 4 days after).
+    Returns 8 standard integral channels: >=1 MeV, >=5 MeV, >=10 MeV, >=30 MeV, >=50 MeV, >=60 MeV, >=100 MeV, >=500 MeV in pfu.
     """
-    global _GOES_DIFF_CACHE
+    global _GOES_INT_CACHE
     clean_d = date_str.strip().replace('-', '/')
     cache_key = f"{clean_d}_w{window_days_before}_{window_days_after}"
-    if cache_key in _GOES_DIFF_CACHE:
-        return _GOES_DIFF_CACHE[cache_key]
+    if cache_key in _GOES_INT_CACHE:
+        return _GOES_INT_CACHE[cache_key]
 
     parts = clean_d.split('/')
     if len(parts) != 3:
@@ -275,13 +272,19 @@ def get_goes_proton_for_date(date_str: str, window_days_before: int = 3, window_
     t_start_iso = start_dt.strftime("%Y-%m-%dT00:00:00Z")
     t_end_iso = end_dt.strftime("%Y-%m-%dT00:00:00Z")
 
-    # 0. Query PostgreSQL Database (goes_proton table) — Fast indexed scan
+    # 0. Query PostgreSQL Database (goes_proton table) — Fast indexed scan for integral channels
     try:
         from database import get_conn
         conn = get_conn()
         cur = conn.cursor()
         cur.execute(
-            "SELECT time_tag, energy, flux FROM goes_proton WHERE time_tag >= %s AND time_tag < %s ORDER BY time_tag ASC",
+            """
+            SELECT time_tag, energy, flux FROM goes_proton
+            WHERE time_tag >= %s AND time_tag < %s
+              AND (energy LIKE '>=%%' OR energy LIKE '>%%' OR energy LIKE 'P%%')
+              AND SUBSTRING(time_tag, 15, 2) IN ('00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55')
+            ORDER BY time_tag ASC
+            """,
             (t_start_iso, t_end_iso)
         )
         db_rows = cur.fetchall()
@@ -289,12 +292,12 @@ def get_goes_proton_for_date(date_str: str, window_days_before: int = 3, window_
 
         if db_rows:
             time_map: Dict[str, Dict[str, Any]] = {}
-            ch_vals = [[] for _ in range(13)]
+            ch_vals = [[] for _ in range(8)]
             for t_tag, energy, flux in db_rows:
-                if energy not in DIFF_CH_MAP:
+                if energy not in INT_CH_MAP:
                     continue
 
-                ch_idx = DIFF_CH_MAP[energy]
+                ch_idx = INT_CH_MAP[energy]
                 try:
                     f_val = float(flux) if flux is not None else None
                     if f_val is None or math.isnan(f_val) or f_val < 0:
@@ -302,43 +305,49 @@ def get_goes_proton_for_date(date_str: str, window_days_before: int = 3, window_
                 except Exception:
                     continue
 
-                # Format time label as 'MM-DD HH:mm'
                 t_label = f"{t_tag[5:10]} {t_tag[11:16]}" if len(t_tag) >= 16 else t_tag
                 if t_label not in time_map:
-                    pt_init: Dict[str, Any] = {"time": t_label, "time_iso": t_tag}
-                    for k in range(13):
-                        pt_init[f"ch{k}"] = None
-                    pt_init["p_low"] = None
-                    pt_init["p_mid"] = None
-                    pt_init["p_high"] = None
-                    time_map[t_label] = pt_init
+                    time_map[t_label] = {
+                        "time": t_label,
+                        "time_iso": t_tag,
+                        "ch_raw": [[] for _ in range(8)]
+                    }
 
-                time_map[t_label][f"ch{ch_idx}"] = f_val
-                ch_vals[ch_idx].append(f_val)
-                if ch_idx == 0:
-                    time_map[t_label]["p_low"] = f_val
-                elif ch_idx == 5:
-                    time_map[t_label]["p_mid"] = f_val
-                elif ch_idx == 8 or ch_idx == 12:
-                    if time_map[t_label]["p_high"] is None or ch_idx == 8:
-                        time_map[t_label]["p_high"] = f_val
+                time_map[t_label]["ch_raw"][ch_idx].append(f_val)
 
-            series = list(time_map.values())
+            series = []
+            for t_label, item in time_map.items():
+                pt = {"time": item["time"], "time_iso": item["time_iso"]}
+                for k in range(8):
+                    raw_vals = item["ch_raw"][k]
+                    if raw_vals:
+                        avg_v = sum(raw_vals) / len(raw_vals)
+                        pt[f"ch{k}"] = round(avg_v, 4)
+                        ch_vals[k].append(avg_v)
+                    else:
+                        pt[f"ch{k}"] = None
+
+                # Standard space weather key channels:
+                pt["p_low"] = pt["ch2"]   # >=10 MeV (Official NOAA S-Scale Radiation Storm Benchmark)
+                pt["p_mid"] = pt["ch4"]   # >=50 MeV
+                pt["p_high"] = pt["ch6"]  # >=100 MeV
+                series.append(pt)
+
             if series:
-                avgs = {f"avg_ch{k}": (round(sum(ch_vals[k]) / len(ch_vals[k]), 6) if ch_vals[k] else None) for k in range(13)}
-                avg_low = avgs["avg_ch0"]
-                avg_mid = avgs["avg_ch5"]
-                avg_high = avgs["avg_ch8"] if avgs["avg_ch8"] is not None else avgs["avg_ch12"]
+                avgs = {f"avg_ch{k}": (round(sum(ch_vals[k]) / len(ch_vals[k]), 4) if ch_vals[k] else None) for k in range(8)}
+                avg_low = avgs["avg_ch2"]   # >=10 MeV
+                avg_mid = avgs["avg_ch4"]   # >=50 MeV
+                avg_high = avgs["avg_ch6"]  # >=100 MeV
 
                 res = {
-                    "satellite": "GOES-18",
-                    "instrument": "SGPS (Differential)",
-                    "mode": "DIFFERENTIAL",
-                    "unit": "protons/(cm²·s·sr·MeV)",
-                    "channel_labels": DIFF_CHANNELS,
-                    "channel_low_label": "1-2 MeV",
-                    "channel_mid_label": "12-23 MeV",
-                    "channel_high_label": "81-98 MeV",
+                    "satellite": "GOES-18" if y_int >= 2022 else "GOES-16",
+                    "instrument": "SGPS (Integral Flux)",
+                    "mode": "INTEGRAL",
+                    "unit": "pfu",
+                    "channel_labels": INT_CHANNELS,
+                    "channel_low_label": ">=10 MeV",
+                    "channel_mid_label": ">=50 MeV",
+                    "channel_high_label": ">=100 MeV",
                     "avg_low": avg_low,
                     "avg_mid": avg_mid,
                     "avg_high": avg_high,
@@ -350,97 +359,16 @@ def get_goes_proton_for_date(date_str: str, window_days_before: int = 3, window_
                     "samples_count": len(series),
                     "series": series
                 }
-                _GOES_DIFF_CACHE[cache_key] = res
+                _GOES_INT_CACHE[cache_key] = res
                 return res
     except Exception as e:
         print(f"[Moon Router] Database lookup error for {clean_d}: {e}")
 
-    # 1. Fallback to GOES-18 NetCDF Level-2 Differential Flux (2022 - 2026) across all days in window
-    try:
-        import netCDF4 as nc_lib
-        series = []
-        ch_vals = [[] for _ in range(13)]
-
-        for offset in range(-window_days_before, window_days_after + 1):
-            cur_dt = target_dt + timedelta(days=offset)
-            y_s = str(cur_dt.year)
-            m_s = str(cur_dt.month).zfill(2)
-            d_s = str(cur_dt.day).zfill(2)
-            pattern = os.path.join(GOES_NC_DIR, y_s, m_s, f"sci_sgps-l2-avg5m_g18_d{y_s}{m_s}{d_s}_*.nc")
-            nc_files = glob.glob(pattern)
-            if not nc_files:
-                continue
-
-            fpath = sorted(nc_files)[-1]
-            ds = nc_lib.Dataset(fpath)
-            time_arr = ds.variables['time'][:].data
-            diff_arr = ds.variables['AvgDiffProtonFlux'][:, 0, :].data  # shape: (288, 13)
-            ds.close()
-
-            def parse_nc_float(val):
-                try:
-                    v = float(val)
-                    return None if (math.isnan(v) or math.isinf(v) or v < 0) else v
-                except Exception:
-                    return None
-
-            for i in range(len(time_arr)):
-                t_sec = float(time_arr[i])
-                if math.isnan(t_sec):
-                    continue
-                dt_pt = EPOCH_2000 + timedelta(seconds=t_sec)
-                t_label = dt_pt.strftime("%m-%d %H:%M")
-
-                ch = [parse_nc_float(diff_arr[i, k]) for k in range(13)]
-                for k, v in enumerate(ch):
-                    if v is not None:
-                        ch_vals[k].append(v)
-
-                pt: Dict[str, Any] = {"time": t_label, "time_iso": dt_pt.strftime("%Y-%m-%dT%H:%M:%SZ")}
-                for k in range(13):
-                    pt[f"ch{k}"] = ch[k]
-                pt["p_low"]  = ch[0]
-                pt["p_mid"]  = ch[5]
-                pt["p_high"] = ch[8]
-                series.append(pt)
-
-        if series:
-            avgs = {f"avg_ch{k}": (round(sum(ch_vals[k]) / len(ch_vals[k]), 6) if ch_vals[k] else None) for k in range(13)}
-            avg_low  = avgs["avg_ch0"]
-            avg_mid  = avgs["avg_ch5"]
-            avg_high = avgs["avg_ch8"]
-
-            res = {
-                "satellite": "GOES-18",
-                "instrument": "SGPS (Differential)",
-                "mode": "DIFFERENTIAL",
-                "unit": "protons/(cm²·s·sr·MeV)",
-                "channel_labels": DIFF_CHANNELS,
-                "channel_low_label": "1-2 MeV",
-                "channel_mid_label": "12-23 MeV",
-                "channel_high_label": "81-98 MeV",
-                "avg_low": avg_low,
-                "avg_mid": avg_mid,
-                "avg_high": avg_high,
-                **avgs,
-                "window_start": start_dt.strftime("%Y-%m-%d"),
-                "window_end": (target_dt + timedelta(days=window_days_after)).strftime("%Y-%m-%d"),
-                "event_date": target_dt.strftime("%Y-%m-%d"),
-                "status": "VALID" if any(v is not None for v in avgs.values()) else "DATA_GAP",
-                "samples_count": len(series),
-                "series": series
-            }
-            _GOES_DIFF_CACHE[cache_key] = res
-            return res
-    except Exception as e:
-        print(f"[Moon Router] Error loading GOES NC for {clean_d}: {e}")
-
-    # 2. Fallback to GOES-16/18 Cleaned TXT (e.g. 2021) across all days in window
+    # 1. Fallback to GOES-16/18 Cleaned TXT (e.g. 2021) across all days in window
     try:
         series = []
         vals_low, vals_mid, vals_high = [], [], []
 
-        # Collect targets
         day_tuples = set()
         for offset in range(-window_days_before, window_days_after + 1):
             cur_dt = target_dt + timedelta(days=offset)
@@ -466,39 +394,36 @@ def get_goes_proton_for_date(date_str: str, window_days_before: int = 3, window_
                                         return None if (math.isnan(v) or v < 0) else v
                                     except Exception:
                                         return None
-                                p_low  = parse_txt_float(parts[6])   # P>1
-                                p_mid  = parse_txt_float(parts[8])   # P>10
-                                p_high = parse_txt_float(parts[11])  # P>100
+                                p_low  = parse_txt_float(parts[6])   # P>1  -> ch0
+                                p_mid  = parse_txt_float(parts[8])   # P>10 -> ch2
+                                p_high = parse_txt_float(parts[11])  # P>100-> ch6
                                 if p_low  is not None: vals_low.append(p_low)
                                 if p_mid  is not None: vals_mid.append(p_mid)
                                 if p_high is not None: vals_high.append(p_high)
                                 series.append({
                                     "time": time_fmt,
-                                    "p_low": p_low, "p_mid": p_mid, "p_high": p_high,
-                                    "ch0": p_low, "ch1": None, "ch2": None, "ch3": None,
-                                    "ch4": None, "ch5": p_mid, "ch6": None, "ch7": None,
-                                    "ch8": None, "ch9": None, "ch10": None, "ch11": None, "ch12": p_high,
+                                    "p_low": p_mid, "p_mid": None, "p_high": p_high,
+                                    "ch0": p_low, "ch1": None, "ch2": p_mid, "ch3": None,
+                                    "ch4": None, "ch5": None, "ch6": p_high, "ch7": None,
                                 })
 
         if series:
-            # Sort series by time
             series.sort(key=lambda s: s.get("time", ""))
             avg_low  = round(sum(vals_low)  / len(vals_low),  4) if vals_low  else None
             avg_mid  = round(sum(vals_mid)  / len(vals_mid),  4) if vals_mid  else None
             avg_high = round(sum(vals_high) / len(vals_high), 4) if vals_high else None
             res = {
                 "satellite": "GOES-16",
-                "instrument": "SGPS (Integral)",
+                "instrument": "SGPS (Integral Flux)",
                 "mode": "INTEGRAL",
-                "unit": "protons/(cm²·s·sr)",
-                "channel_labels": [">1 MeV", None, None, None, None, ">10 MeV", None, None, None, None, None, None, ">100 MeV"],
-                "channel_low_label": ">1 MeV",
-                "channel_mid_label": ">10 MeV",
-                "channel_high_label": ">100 MeV",
-                "avg_low": avg_low, "avg_mid": avg_mid, "avg_high": avg_high,
-                "avg_ch0": avg_low, "avg_ch1": None, "avg_ch2": None, "avg_ch3": None,
-                "avg_ch4": None, "avg_ch5": avg_mid, "avg_ch6": None, "avg_ch7": None,
-                "avg_ch8": None, "avg_ch9": None, "avg_ch10": None, "avg_ch11": None, "avg_ch12": avg_high,
+                "unit": "pfu",
+                "channel_labels": INT_CHANNELS,
+                "channel_low_label": ">=10 MeV",
+                "channel_mid_label": ">=50 MeV",
+                "channel_high_label": ">=100 MeV",
+                "avg_low": avg_mid, "avg_mid": None, "avg_high": avg_high,
+                "avg_ch0": avg_low, "avg_ch1": None, "avg_ch2": avg_mid, "avg_ch3": None,
+                "avg_ch4": None, "avg_ch5": None, "avg_ch6": avg_high, "avg_ch7": None,
                 "window_start": start_dt.strftime("%Y-%m-%d"),
                 "window_end": (target_dt + timedelta(days=window_days_after)).strftime("%Y-%m-%d"),
                 "event_date": target_dt.strftime("%Y-%m-%d"),
@@ -506,24 +431,24 @@ def get_goes_proton_for_date(date_str: str, window_days_before: int = 3, window_
                 "samples_count": len(series),
                 "series": series
             }
-            _GOES_DIFF_CACHE[cache_key] = res
+            _GOES_INT_CACHE[cache_key] = res
             return res
     except Exception as e:
         print(f"[Moon Router] Error loading GOES TXT for {clean_d}: {e}")
 
     empty_res = {
-        "satellite": "GOES", "instrument": "N/A", "mode": "N/A",
-        "unit": "protons/(cm²·s·sr·MeV)",
-        "channel_labels": ['1-2 MeV','2-3 MeV','2-4 MeV','4-7 MeV','6-11 MeV','12-23 MeV','26-38 MeV','41-77 MeV','81-98 MeV','96-118 MeV','115-138 MeV','153-229 MeV','267-390 MeV'],
-        "channel_low_label": "1-2 MeV", "channel_mid_label": "12-23 MeV", "channel_high_label": "81-98 MeV",
+        "satellite": "GOES", "instrument": "N/A", "mode": "INTEGRAL",
+        "unit": "pfu",
+        "channel_labels": INT_CHANNELS,
+        "channel_low_label": ">=10 MeV", "channel_mid_label": ">=50 MeV", "channel_high_label": ">=100 MeV",
         "avg_low": None, "avg_mid": None, "avg_high": None,
-        **{f"avg_ch{k}": None for k in range(13)},
+        **{f"avg_ch{k}": None for k in range(8)},
         "window_start": start_dt.strftime("%Y-%m-%d"),
         "window_end": (target_dt + timedelta(days=window_days_after)).strftime("%Y-%m-%d"),
         "event_date": target_dt.strftime("%Y-%m-%d"),
         "status": "DATA_GAP", "samples_count": 0, "series": []
     }
-    _GOES_DIFF_CACHE[cache_key] = empty_res
+    _GOES_INT_CACHE[cache_key] = empty_res
     return empty_res
 
 def calculate_julian_date(dt: datetime) -> float:
@@ -706,6 +631,11 @@ def _load_moon_cache():
 
 # Preload cache on startup
 _load_moon_cache()
+
+@router.post("/reload-cache")
+def reload_moon_cache():
+    _load_moon_cache()
+    return {"status": "ok", "events_loaded": len(_FULL_EVENTS_BY_ID)}
 
 @router.get("/events")
 def get_moon_event_positions(full: bool = False):

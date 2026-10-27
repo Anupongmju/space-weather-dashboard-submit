@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next'
+
 const config = {
-  normal:  { color: '#22C55E', label: 'Normal' },
-  warning: { color: '#F59E0B', label: 'Warning' },
-  danger:  { color: '#EF4444', label: 'Alert' },
-  info:    { color: '#3B82F6', label: 'Info' },
-  offline: { color: '#606075', label: 'Offline' },
+  normal:  { color: '#22C55E', labelKey: 'status.normal', defaultLabel: 'Normal' },
+  warning: { color: '#F59E0B', labelKey: 'status.warning', defaultLabel: 'Warning' },
+  danger:  { color: '#EF4444', labelKey: 'status.alert', defaultLabel: 'Alert' },
+  info:    { color: '#3B82F6', labelKey: 'status.watch', defaultLabel: 'Info' },
+  offline: { color: '#606075', labelKey: 'status.offline', defaultLabel: 'Offline' },
 }
 
 interface StatusBadgeProps {
@@ -13,6 +15,7 @@ interface StatusBadgeProps {
 }
 
 export default function StatusBadge({ status = 'normal', label, size = 'md' }: StatusBadgeProps) {
+  const { t } = useTranslation()
   const c = config[status] || config.normal
   const isSmall = size === 'sm'
 
@@ -35,7 +38,7 @@ export default function StatusBadge({ status = 'normal', label, size = 'md' }: S
         animation: status !== 'offline' ? 'pulse 2s infinite' : 'none',
         flexShrink: 0,
       }} />
-      {label || c.label}
+      {label || t(c.labelKey, c.defaultLabel)}
       <style>{`@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}`}</style>
     </span>
   )

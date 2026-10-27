@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react'
 import { AlertTriangle, Bell, RefreshCw, Info, CheckCircle2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useTheme } from '../../context/ThemeContext'
 import StatusBadge from '../../components/ui/StatusBadge'
 
 export default function NoaaReport() {
   const { theme } = useTheme()
+  const { i18n } = useTranslation()
   const isLight = theme === 'light'
+  const isThai = i18n.language.startsWith('th')
 
   const [alerts, setAlerts] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -38,7 +41,7 @@ export default function NoaaReport() {
   const getAlertBadge = (message: string) => {
     if (message.includes('WARNING')) {
       return {
-        label: 'WARNING',
+        label: isThai ? 'เตือนภัย (WARNING)' : 'WARNING',
         color: isLight ? '#DC2626' : '#EF4444',
         bg: isLight ? '#FEE2E2' : 'rgba(239, 68, 68, 0.15)',
         border: isLight ? '#FECACA' : 'rgba(239, 68, 68, 0.4)'
@@ -46,7 +49,7 @@ export default function NoaaReport() {
     }
     if (message.includes('WATCH')) {
       return {
-        label: 'WATCH',
+        label: isThai ? 'เฝ้าระวัง (WATCH)' : 'WATCH',
         color: isLight ? '#D97706' : '#F59E0B',
         bg: isLight ? '#FEF3C7' : 'rgba(245, 158, 11, 0.15)',
         border: isLight ? '#FDE68A' : 'rgba(245, 158, 11, 0.4)'
@@ -54,7 +57,7 @@ export default function NoaaReport() {
     }
     if (message.includes('ALERT')) {
       return {
-        label: 'ALERT',
+        label: isThai ? 'แจ้งเตือน (ALERT)' : 'ALERT',
         color: isLight ? '#2563EB' : '#38BDF8',
         bg: isLight ? '#DBEAFE' : 'rgba(56, 189, 248, 0.15)',
         border: isLight ? '#BFDBFE' : 'rgba(56, 189, 248, 0.4)'
@@ -62,14 +65,14 @@ export default function NoaaReport() {
     }
     if (message.includes('SUMMARY')) {
       return {
-        label: 'SUMMARY',
+        label: isThai ? 'สรุป (SUMMARY)' : 'SUMMARY',
         color: isLight ? '#7C3AED' : '#C084FC',
         bg: isLight ? '#F3E8FF' : 'rgba(192, 132, 252, 0.15)',
         border: isLight ? '#E9D5FF' : 'rgba(192, 132, 252, 0.4)'
       }
     }
     return {
-      label: 'INFO',
+      label: isThai ? 'ข้อมูล (INFO)' : 'INFO',
       color: isLight ? '#059669' : '#34D399',
       bg: isLight ? '#D1FAE5' : 'rgba(52, 211, 153, 0.15)',
       border: isLight ? '#A7F3D0' : 'rgba(52, 211, 153, 0.4)'
@@ -114,7 +117,7 @@ export default function NoaaReport() {
             margin: 0,
             letterSpacing: -0.5
           }}>
-            NOAA / SWPC ALERTS & BULLETINS
+            {isThai ? 'รายงานและประกาศเตือนภัย NOAA / SWPC' : 'NOAA / SWPC ALERTS & BULLETINS'}
           </h1>
           <p style={{
             color: isLight ? '#475569' : '#CBD5E1',
@@ -122,12 +125,17 @@ export default function NoaaReport() {
             margin: '6px 0 0',
             fontFamily: 'var(--font-mono)'
           }}>
-            Real-time Space Weather Prediction Center Live Broadcast Feed · Solar Flare, Geomagnetic Storm & Radiation Warnings
+            {isThai
+              ? 'ฟีดถ่ายทอดสดแบบเรียลไทม์จากศูนย์พยากรณ์สภาพอวกาศ SWPC · เตือนภัยการปะทุของดวงอาทิตย์ พายุแม่เหล็กโลก และพายุรังสี'
+              : 'Real-time Space Weather Prediction Center Live Broadcast Feed · Solar Flare, Geomagnetic Storm & Radiation Warnings'}
           </p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <StatusBadge status={error ? 'offline' : 'normal'} label={error ? 'FEED OFFLINE' : 'SWPC LIVE'} />
+          <StatusBadge
+            status={error ? 'offline' : 'normal'}
+            label={error ? (isThai ? 'ฟีดออฟไลน์' : 'FEED OFFLINE') : (isThai ? 'SWPC สด' : 'SWPC LIVE')}
+          />
           <button
             onClick={() => fetchAlerts(false)}
             disabled={fetching}
@@ -139,7 +147,7 @@ export default function NoaaReport() {
             }}
           >
             <RefreshCw size={14} className={fetching ? 'animate-spin' : ''} />
-            <span>{fetching ? 'FETCHING...' : 'REFRESH'}</span>
+            <span>{fetching ? (isThai ? 'กำลังดึงข้อมูล...' : 'FETCHING...') : (isThai ? 'รีเฟรช' : 'REFRESH')}</span>
           </button>
         </div>
       </div>
@@ -155,7 +163,7 @@ export default function NoaaReport() {
           fontFamily: 'var(--font-mono)',
           fontSize: 13
         }}>
-          Error fetching NOAA data: {error}
+          {isThai ? `ข้อผิดพลาดในการดึงข้อมูล NOAA: ${error}` : `Error fetching NOAA data: ${error}`}
         </div>
       )}
 
@@ -172,14 +180,14 @@ export default function NoaaReport() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: 'var(--font-mono)', fontSize: 13 }}>
           <Bell size={16} color={isLight ? '#2563EB' : '#38BDF8'} />
           <span style={{ fontWeight: 700, color: isLight ? '#0F172A' : '#F8FAFC' }}>
-            ACTIVE BULLETINS:
+            {isThai ? 'ประกาศที่กำลังมีผล:' : 'ACTIVE BULLETINS:'}
           </span>
           <span style={{ color: isLight ? '#2563EB' : '#38BDF8', fontWeight: 800 }}>
-            {alerts.length} MESSAGES
+            {alerts.length} {isThai ? 'ข้อความ' : 'MESSAGES'}
           </span>
         </div>
         <div style={{ fontSize: 12, color: isLight ? '#64748B' : '#94A3B8', fontFamily: 'var(--font-mono)' }}>
-          Auto-polling cadence: 5 minutes · Direct SWPC JSON Feed
+          {isThai ? 'ความถี่การดึงข้อมูลอัตโนมัติ: 5 นาที · ฟีด JSON โดยตรงจาก SWPC' : 'Auto-polling cadence: 5 minutes · Direct SWPC JSON Feed'}
         </div>
       </div>
 
@@ -226,7 +234,7 @@ export default function NoaaReport() {
                     {badge.label}
                   </span>
                   <span style={{ color: isLight ? '#64748B' : '#94A3B8', fontSize: 13, fontFamily: 'var(--font-mono)' }}>
-                    PRODUCT ID: {alert.product_id}
+                    {isThai ? 'รหัสผลิตภัณฑ์: ' : 'PRODUCT ID: '}{alert.product_id}
                   </span>
                 </div>
                 <div style={{ color: isLight ? '#64748B' : '#94A3B8', fontSize: 12, fontFamily: 'var(--font-mono)' }}>
@@ -258,7 +266,9 @@ export default function NoaaReport() {
             fontFamily: 'var(--font-mono)',
             fontSize: 14
           }}>
-            No active alerts or warnings recorded in current NOAA SWPC bulletin window.
+            {isThai
+              ? 'ไม่พบประกาศเตือนภัยหรือคำเตือนที่กำลังมีผลในรอบการรายงานปัจจุบันของ NOAA SWPC'
+              : 'No active alerts or warnings recorded in current NOAA SWPC bulletin window.'}
           </div>
         )}
       </div>

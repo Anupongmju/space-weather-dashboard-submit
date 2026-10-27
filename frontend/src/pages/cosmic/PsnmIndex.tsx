@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import ReactECharts from 'echarts-for-react'
 import {
   loadPsnmData,
@@ -298,6 +299,8 @@ function PsnmMiniScatter({
 }
 
 export default function PsnmIndex() {
+  const { t, i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const { theme } = useTheme()
   const isLight = theme === 'light'
   const [searchParams, setSearchParams] = useSearchParams()
@@ -1616,7 +1619,7 @@ export default function PsnmIndex() {
             margin: 0,
             letterSpacing: -0.5
           }}>
-            PRINCESS SIRINDHORN NEUTRON MONITOR
+            {isThai ? 'สถานีตรวจวัดนิวตรอนสิรินธร (PSNM)' : 'PRINCESS SIRINDHORN NEUTRON MONITOR'}
           </h1>
           <p style={{
             color: isLight ? '#475569' : '#CBD5E1',
@@ -1624,7 +1627,9 @@ export default function PsnmIndex() {
             margin: '6px 0 0',
             fontFamily: 'var(--font-mono)'
           }}>
-            Doi Inthanon, Thailand (PSNM Network) · World-Highest Geomagnetic Cutoff Rigidity (16.8 GV) & Barometric Diagnostics
+            {isThai
+              ? 'ยอดดอยอินทนนท์ ประเทศไทย · สถานีตรวจวัดที่มีค่าสภาพต้านทานการตัดทางภูมิแม่เหล็กสูงที่สุดในโลก (16.8 GV) & การวินิจฉัยความกดอากาศ'
+              : 'Doi Inthanon, Thailand (PSNM Network) · World-Highest Geomagnetic Cutoff Rigidity (16.8 GV) & Barometric Diagnostics'}
           </p>
         </div>
 
@@ -1644,7 +1649,7 @@ export default function PsnmIndex() {
               border: `1px solid ${isLight ? 'rgba(2, 132, 199, 0.25)' : 'rgba(56, 189, 248, 0.25)'}`
             }}>
               <RefreshCw size={12} className="animate-spin" />
-              <span>FETCHING HISTORICAL...</span>
+              <span>{isThai ? 'กำลังดึงข้อมูลประวัติศาสตร์...' : 'FETCHING HISTORICAL...'}</span>
             </div>
           )}
           <StatusBadge status={data.length || scatterData.length ? 'normal' : 'offline'} />
@@ -1659,7 +1664,7 @@ export default function PsnmIndex() {
             }}
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-            <span>{loading ? 'REFRESHING...' : 'REFRESH'}</span>
+            <span>{loading ? (isThai ? 'กำลังรีเฟรช...' : 'REFRESHING...') : (isThai ? '↺ รีเฟรช' : 'REFRESH')}</span>
           </button>
         </div>
       </div>
@@ -1721,7 +1726,7 @@ export default function PsnmIndex() {
               letterSpacing: 0.5,
               fontWeight: 700
             }}>
-              DATA CHANNELS ({VIEWS.length})
+              {isThai ? 'ช่องสัญญาณข้อมูล' : 'DATA CHANNELS'} ({VIEWS.length})
             </span>
 
             {/* List of Graph Channel Buttons */}
@@ -1729,6 +1734,28 @@ export default function PsnmIndex() {
               {VIEWS.map(item => {
                 const isSelected = activeView === item.id
                 const IconComponent = item.icon
+                const itemLabel = isThai
+                  ? (item.id === 'counts'
+                      ? 'ยอดนับรวม (Total Counts)'
+                      : item.id === 'pressure'
+                        ? 'ความกดอากาศ (Pressure)'
+                        : item.id === 'leader'
+                          ? 'สัดส่วนลีดเดอร์ (Leader Fraction)'
+                          : item.id === 'tubes'
+                            ? 'หลอดตรวจวัดรายช่อง (Tubes)'
+                            : 'การถดถอยความกดอากาศ (Regression)')
+                  : item.label
+                const itemDesc = isThai
+                  ? (item.id === 'counts'
+                      ? 'ฟลักซ์นิวตรอน 18-NM-64 และ Bare ปรับแก้ / ไม่ปรับแก้'
+                      : item.id === 'pressure'
+                        ? 'ความกดอากาศบนยอดดอยอินทนนท์ (มิลลิบาร์)'
+                        : item.id === 'leader'
+                          ? 'อัตราส่วนนิวตรอนลีดเดอร์ปรับแก้ความกดอากาศ'
+                          : item.id === 'tubes'
+                            ? 'หัววัด 18 NM64 + 3 Bare'
+                            : 'วิเคราะห์การถดถอยพหุคูณ (MLR) และสัมประสิทธิ์รายหลอด')
+                  : item.desc
 
                 return (
                   <button
@@ -1769,7 +1796,7 @@ export default function PsnmIndex() {
                           fontWeight: isSelected ? 800 : 600,
                           letterSpacing: 0.3
                         }}>
-                          {item.label}
+                          {itemLabel}
                         </div>
                         <div style={{
                           fontSize: 10.5,
@@ -1777,7 +1804,7 @@ export default function PsnmIndex() {
                           fontFamily: 'var(--font-mono)',
                           whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
                         }}>
-                          {item.desc}
+                          {itemDesc}
                         </div>
                       </div>
                     </div>

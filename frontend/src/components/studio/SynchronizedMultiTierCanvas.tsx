@@ -36,12 +36,14 @@ import {
   getMidnightDividerMarkLines,
   combineMarkLines,
   getTimeDomain,
+  cleanProtonDropouts,
 } from '../../utils/chartHelpers'
 import LoadingSpinner from '../ui/LoadingSpinner'
 import ExportChartMenu from '../ui/ExportChartMenu'
 import { ExportColumn } from '../../utils/exportHelpers'
 import { useLineDrawing } from '../../hooks/useLineDrawing'
 import TrendLineOverlay, { buildMarkLines } from '../ui/TrendLineOverlay'
+import DualMonthDatePicker from '../ui/DualMonthDatePicker'
 
 // Services
 import { loadXray, loadProton, loadElectron, loadGoesMag } from '../../services/goesService'
@@ -135,6 +137,100 @@ export default function SynchronizedMultiTierCanvas({
   // Telemetry state store for all active tiers
   const [telemetry, setTelemetry] = useState<Record<string, any[]>>({})
 
+  // NM Mode & Baseline states for Cosmic Ray % Variation
+  const [nmMode, setNmMode] = useState<'percent' | 'cts'>('percent')
+  const [showBare, setShowBare] = useState<boolean>(true)
+  const [customBaseStart, setCustomBaseStart] = useState<string>('')
+  const [customBaseEnd, setCustomBaseEnd] = useState<string>('')
+
+  const hasCosmicRayCard = useMemo(() => {
+    return cards.some(c => c.chartId === 'neutron-monitor' || c.chartId === 'psnm-neutron' || c.chartId === 'maw-neutron')
+  }, [cards])
+
+  const hasPsnmCard = useMemo(() => {
+    return cards.some(c => c.chartId === 'psnm-neutron' || (c.chartId === 'neutron-monitor' && (c.station || '').toUpperCase() === 'PSNM'))
+  }, [cards])
+
+  const defaultStartDate = useMemo(() => {
+    if (appliedRange?.startDate) return appliedRange.startDate
+    for (const k of Object.keys(telemetry)) {
+      const arr = telemetry[k]
+      if (arr && arr.length > 0 && arr[0]?.time_tag) {
+        return arr[0].time_tag.substring(0, 10)
+      }
+    }
+    return '2026-01-15'
+  }, [appliedRange, telemetry])
+
+  const defaultEndDate = useMemo(() => {
+    if (appliedRange?.endDate) return appliedRange.endDate
+    for (const k of Object.keys(telemetry)) {
+      const arr = telemetry[k]
+      if (arr && arr.length > 0 && arr[arr.length - 1]?.time_tag) {
+        return arr[arr.length - 1].time_tag.substring(0, 10)
+      }
+    }
+    return '2026-01-31'
+  }, [appliedRange, telemetry])
+
+  const stationBaselines = useMemo(() => {
+    const baselines: Record<string, { nm: number | null; bare: number | null; stnName: string }> = {}
+    cards.forEach(card => {
+      if (card.chartId !== 'neutron-monitor' && card.chartId !== 'psnm-neutron' && card.chartId !== 'maw-neutron') return
+      const data = telemetry[card.instanceId] || []
+      if (!data.length) return
+
+      let minTs = -Infinity
+      let maxTs = Infinity
+      if (customBaseStart) {
+        const e = customBaseEnd || customBaseStart
+        minTs = new Date(`${customBaseStart}T00:00:00Z`).getTime()
+        maxTs = new Date(`${e}T23:59:59.999Z`).getTime()
+      } else if (appliedRange?.startDate && appliedRange?.endDate) {
+        minTs = new Date(`${appliedRange.startDate}T00:00:00Z`).getTime()
+        maxTs = new Date(`${appliedRange.endDate}T23:59:59.999Z`).getTime()
+      }
+
+      const stnName = card.chartId === 'psnm-neutron'
+        ? 'PSNM'
+        : card.chartId === 'maw-neutron'
+        ? 'Mawson'
+        : (card.station || 'OULU').toUpperCase()
+
+      const validNM = data
+        .filter(d => {
+          const val = d.nm_corrected != null ? d.nm_corrected : d.count_rate
+          if (val == null || val <= 0) return false
+          const t = new Date(d.time_tag).getTime()
+          return !isNaN(t) && t >= minTs && t <= maxTs
+        })
+        .map(d => Number(d.nm_corrected != null ? d.nm_corrected : d.count_rate))
+
+      const baseNM = validNM.length ? validNM.reduce((a, b) => a + b, 0) / validNM.length : null
+
+      const validBare = data
+        .filter(d => {
+          if (d.bare_corrected == null || d.bare_corrected <= 0) return false
+          const t = new Date(d.time_tag).getTime()
+          return !isNaN(t) && t >= minTs && t <= maxTs
+        })
+        .map(d => Number(d.bare_corrected))
+
+      const baseBare = validBare.length ? validBare.reduce((a, b) => a + b, 0) / validBare.length : null
+
+      baselines[card.instanceId] = { nm: baseNM, bare: baseBare, stnName }
+    })
+    return baselines
+  }, [cards, telemetry, customBaseStart, customBaseEnd, appliedRange])
+
+  const avgSummary = useMemo(() => {
+    const parts = Object.values(stationBaselines)
+      .filter(b => b.nm !== null)
+      .map(b => `${b.stnName} ${Math.round(b.nm!)} cts`)
+    if (!parts.length) return null
+    return `Window Avg: ${parts.join(' | ')}`
+  }, [stationBaselines])
+
   // Fetch all active tier datasets
   useEffect(() => {
     let isMounted = true
@@ -159,13 +255,16 @@ export default function SynchronizedMultiTierCanvas({
                 const map: Record<string, any> = {}
                 raw.forEach((r: any) => {
                   if (!r || !r.time_tag) return
+                  const minStr = r.time_tag.length >= 16 ? r.time_tag.substring(14, 16) : ''
+                  if (minStr && !['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'].includes(minStr)) return
                   const eKey = (r.energy || '').trim()
                   // Keep only integral channels (>= 1 MeV, >= 5 MeV, etc.)
-                  if (!eKey.startsWith('>=')) return
+                  if (!eKey.startsWith('>=') || eKey.includes('East') || eKey.includes('West')) return
                   if (!map[r.time_tag]) map[r.time_tag] = { time_tag: r.time_tag }
                   map[r.time_tag][eKey] = r.flux > 0 ? r.flux : null
                 })
-                return [instanceId, chartId, Object.values(map).sort((a: any, b: any) => new Date(a.time_tag).getTime() - new Date(b.time_tag).getTime())]
+                const sorted = Object.values(map).sort((a: any, b: any) => new Date(a.time_tag).getTime() - new Date(b.time_tag).getTime())
+                return [instanceId, chartId, cleanProtonDropouts(sorted)]
               }
               return [instanceId, chartId, Array.isArray(raw) ? raw : []]
             }
@@ -284,8 +383,19 @@ export default function SynchronizedMultiTierCanvas({
       try {
         const results = await Promise.all(promises)
         if (!isMounted) return
+
+        const normalizeIso = (val: any): string => {
+          if (!val) return val
+          const s = String(val).trim()
+          if (s.endsWith('Z') || /[+-]\d{2}:?\d{2}$/.test(s)) return s
+          return s.replace(' ', 'T') + 'Z'
+        }
+
         const nextTelemetry: Record<string, any[]> = {}
-        results.forEach(([instId, chartId, data]) => {
+        results.forEach(([instId, chartId, rawData]) => {
+          const data = Array.isArray(rawData)
+            ? rawData.map(item => (item && item.time_tag ? { ...item, time_tag: normalizeIso(item.time_tag) } : item))
+            : []
           nextTelemetry[instId] = data
           if (!nextTelemetry[chartId]) {
             nextTelemetry[chartId] = data
@@ -310,8 +420,10 @@ export default function SynchronizedMultiTierCanvas({
   const sharedTimeRange: { min: number | undefined; max: number | undefined } = useMemo(() => {
     // If custom date range is applied
     if (appliedRange?.startDate && appliedRange?.endDate) {
-      const minTs = new Date(appliedRange.startDate).getTime()
-      const maxTs = new Date(appliedRange.endDate).getTime() + 24 * 60 * 60 * 1000
+      const s = appliedRange.startDate.trim()
+      const e = appliedRange.endDate.trim()
+      const minTs = new Date(s.length === 10 ? `${s}T00:00:00Z` : s).getTime()
+      const maxTs = new Date(e.length === 10 ? `${e}T00:00:00Z` : e).getTime() + 24 * 60 * 60 * 1000
       return { min: minTs, max: maxTs }
     }
 
@@ -690,95 +802,213 @@ export default function SynchronizedMultiTierCanvas({
         // Neutron Monitor (Selectable station)
         case 'neutron-monitor': {
           const stn = (card.station || 'OULU').toUpperCase()
-          const label = `${stn} (cts/s)`
+          const bInfo = stationBaselines[card.instanceId] || { nm: null, bare: null, stnName: stn }
+          const isPercent = nmMode === 'percent' && bInfo.nm !== null
+          const label = isPercent ? `${stn} (ΔN/N₀ %)` : `${stn} (cts/s)`
           yAxisList.push(yAxisBase(gi, label, '#A855F7', 'value'))
-          if (stn === 'PSNM') {
-            seriesList.push(
-              {
-                name: 'PSNM NM-64 Corrected',
-                type: 'line',
-                xAxisIndex: gi,
-                yAxisIndex: gi,
-                showSymbol: false,
-                lineStyle: { width: 2.2, color: '#A855F7' },
-                itemStyle: { color: '#A855F7' },
-                markLine: dividers,
-                data: data.map(d => [d.time_tag, d.nm_corrected ?? d.count_rate]),
-              },
-              {
-                name: 'PSNM Bare Corrected',
-                type: 'line',
-                xAxisIndex: gi,
-                yAxisIndex: gi,
-                showSymbol: false,
-                lineStyle: { width: 1.6, color: '#34D399' },
-                itemStyle: { color: '#34D399' },
-                data: data.map(d => [d.time_tag, d.bare_corrected]),
-              }
-            )
-          } else {
-            seriesList.push(
-              {
-                name: `${stn} Count Rate`,
-                type: 'line',
-                xAxisIndex: gi,
-                yAxisIndex: gi,
-                showSymbol: false,
-                lineStyle: { width: 2.2, color: '#A855F7' },
-                itemStyle: { color: '#A855F7' },
-                markLine: dividers,
-                data: data.map(d => [d.time_tag, d.count_rate ?? d.nm_corrected]),
-              }
-            )
-          }
-          break
-        }
 
-        // 8. PSNM Neutron Monitor
-        case 'psnm-neutron': {
-          yAxisList.push(yAxisBase(gi, 'PSNM (cts/s)', '#A855F7', 'value'))
-          seriesList.push(
-            {
-              name: '18-NM-64 Corrected',
+          const markLineData = [...(dividers?.data || [])]
+          if (isPercent) {
+            markLineData.push({
+              yAxis: 0,
+              lineStyle: {
+                color: isLight ? 'rgba(0, 0, 0, 0.45)' : 'rgba(255, 255, 255, 0.5)',
+                type: 'dashed' as const,
+                width: 1.5,
+              },
+              label: {
+                show: true,
+                formatter: '0% Baseline',
+                position: 'insideEndTop' as const,
+                color: isLight ? '#64748B' : '#94A3B8',
+                fontSize: 10,
+                fontFamily: 'monospace',
+              },
+            })
+          }
+          const tierMarkLine = markLineData.length > 0 ? { ...dividers, data: markLineData } : undefined
+
+          if (stn === 'PSNM') {
+            const nmData = data
+              .filter(d => (d.nm_corrected ?? d.count_rate) > 0)
+              .map(d => {
+                const raw = d.nm_corrected ?? d.count_rate
+                const val = isPercent && bInfo.nm ? +(((raw - bInfo.nm) / bInfo.nm) * 100).toFixed(2) : raw
+                return [d.time_tag, val]
+              })
+            seriesList.push({
+              name: isPercent ? 'PSNM NM-64 (%)' : 'PSNM NM-64 Corrected',
               type: 'line',
               xAxisIndex: gi,
               yAxisIndex: gi,
               showSymbol: false,
               lineStyle: { width: 2.2, color: '#A855F7' },
               itemStyle: { color: '#A855F7' },
-              markLine: dividers,
-              data: data.map(d => [d.time_tag, d.nm_corrected]),
-            },
-            {
-              name: 'Bare Corrected',
+              markLine: tierMarkLine,
+              data: nmData,
+            })
+
+            if (showBare) {
+              const bareData = data
+                .filter(d => d.bare_corrected > 0)
+                .map(d => {
+                  const raw = d.bare_corrected
+                  const val = isPercent && bInfo.bare ? +(((raw - bInfo.bare) / bInfo.bare) * 100).toFixed(2) : raw
+                  return [d.time_tag, val]
+                })
+              if (bareData.length > 0) {
+                seriesList.push({
+                  name: isPercent ? 'PSNM Bare (%)' : 'PSNM Bare Corrected',
+                  type: 'line',
+                  xAxisIndex: gi,
+                  yAxisIndex: gi,
+                  showSymbol: false,
+                  lineStyle: { width: 1.6, color: '#34D399' },
+                  itemStyle: { color: '#34D399' },
+                  data: bareData,
+                })
+              }
+            }
+          } else {
+            const nmData = data
+              .filter(d => (d.count_rate ?? d.nm_corrected) > 0)
+              .map(d => {
+                const raw = d.count_rate ?? d.nm_corrected
+                const val = isPercent && bInfo.nm ? +(((raw - bInfo.nm) / bInfo.nm) * 100).toFixed(2) : raw
+                return [d.time_tag, val]
+              })
+            seriesList.push({
+              name: isPercent ? `${stn} NM (%)` : `${stn} Count Rate`,
               type: 'line',
               xAxisIndex: gi,
               yAxisIndex: gi,
               showSymbol: false,
-              lineStyle: { width: 1.6, color: '#34D399' },
-              itemStyle: { color: '#34D399' },
-              data: data.map(d => [d.time_tag, d.bare_corrected]),
+              lineStyle: { width: 2.2, color: '#A855F7' },
+              itemStyle: { color: '#A855F7' },
+              markLine: tierMarkLine,
+              data: nmData,
+            })
+          }
+          break
+        }
+
+        // 8. PSNM Neutron Monitor
+        case 'psnm-neutron': {
+          const bInfo = stationBaselines[card.instanceId] || { nm: null, bare: null, stnName: 'PSNM' }
+          const isPercent = nmMode === 'percent' && bInfo.nm !== null
+          const label = isPercent ? 'PSNM (ΔN/N₀ %)' : 'PSNM (cts/s)'
+          yAxisList.push(yAxisBase(gi, label, '#A855F7', 'value'))
+
+          const markLineData = [...(dividers?.data || [])]
+          if (isPercent) {
+            markLineData.push({
+              yAxis: 0,
+              lineStyle: {
+                color: isLight ? 'rgba(0, 0, 0, 0.45)' : 'rgba(255, 255, 255, 0.5)',
+                type: 'dashed' as const,
+                width: 1.5,
+              },
+              label: {
+                show: true,
+                formatter: '0% Baseline',
+                position: 'insideEndTop' as const,
+                color: isLight ? '#64748B' : '#94A3B8',
+                fontSize: 10,
+                fontFamily: 'monospace',
+              },
+            })
+          }
+          const tierMarkLine = markLineData.length > 0 ? { ...dividers, data: markLineData } : undefined
+
+          const nmData = data
+            .filter(d => d.nm_corrected > 0)
+            .map(d => {
+              const raw = d.nm_corrected
+              const val = isPercent && bInfo.nm ? +(((raw - bInfo.nm) / bInfo.nm) * 100).toFixed(2) : raw
+              return [d.time_tag, val]
+            })
+          seriesList.push({
+            name: isPercent ? '18-NM-64 (%)' : '18-NM-64 Corrected',
+            type: 'line',
+            xAxisIndex: gi,
+            yAxisIndex: gi,
+            showSymbol: false,
+            lineStyle: { width: 2.2, color: '#A855F7' },
+            itemStyle: { color: '#A855F7' },
+            markLine: tierMarkLine,
+            data: nmData,
+          })
+
+          if (showBare) {
+            const bareData = data
+              .filter(d => d.bare_corrected > 0)
+              .map(d => {
+                const raw = d.bare_corrected
+                const val = isPercent && bInfo.bare ? +(((raw - bInfo.bare) / bInfo.bare) * 100).toFixed(2) : raw
+                return [d.time_tag, val]
+              })
+            if (bareData.length > 0) {
+              seriesList.push({
+                name: isPercent ? 'Bare (%)' : 'Bare Corrected',
+                type: 'line',
+                xAxisIndex: gi,
+                yAxisIndex: gi,
+                showSymbol: false,
+                lineStyle: { width: 1.6, color: '#34D399' },
+                itemStyle: { color: '#34D399' },
+                data: bareData,
+              })
             }
-          )
+          }
           break
         }
 
         // 9. Mawson Station Neutron Monitor
         case 'maw-neutron': {
-          yAxisList.push(yAxisBase(gi, 'Mawson (cts/s)', '#6366F1', 'value'))
-          seriesList.push(
-            {
-              name: 'Mawson NM Corrected',
-              type: 'line',
-              xAxisIndex: gi,
-              yAxisIndex: gi,
-              showSymbol: false,
-              lineStyle: { width: 2.2, color: '#6366F1' },
-              itemStyle: { color: '#6366F1' },
-              markLine: dividers,
-              data: data.map(d => [d.time_tag, d.nm_corrected]),
-            }
-          )
+          const bInfo = stationBaselines[card.instanceId] || { nm: null, bare: null, stnName: 'Mawson' }
+          const isPercent = nmMode === 'percent' && bInfo.nm !== null
+          const label = isPercent ? 'Mawson (ΔN/N₀ %)' : 'Mawson (cts/s)'
+          yAxisList.push(yAxisBase(gi, label, '#6366F1', 'value'))
+
+          const markLineData = [...(dividers?.data || [])]
+          if (isPercent) {
+            markLineData.push({
+              yAxis: 0,
+              lineStyle: {
+                color: isLight ? 'rgba(0, 0, 0, 0.45)' : 'rgba(255, 255, 255, 0.5)',
+                type: 'dashed' as const,
+                width: 1.5,
+              },
+              label: {
+                show: true,
+                formatter: '0% Baseline',
+                position: 'insideEndTop' as const,
+                color: isLight ? '#64748B' : '#94A3B8',
+                fontSize: 10,
+                fontFamily: 'monospace',
+              },
+            })
+          }
+          const tierMarkLine = markLineData.length > 0 ? { ...dividers, data: markLineData } : undefined
+
+          const nmData = data
+            .filter(d => d.nm_corrected > 0)
+            .map(d => {
+              const raw = d.nm_corrected
+              const val = isPercent && bInfo.nm ? +(((raw - bInfo.nm) / bInfo.nm) * 100).toFixed(2) : raw
+              return [d.time_tag, val]
+            })
+          seriesList.push({
+            name: isPercent ? 'Mawson NM (%)' : 'Mawson NM Corrected',
+            type: 'line',
+            xAxisIndex: gi,
+            yAxisIndex: gi,
+            showSymbol: false,
+            lineStyle: { width: 2.2, color: '#6366F1' },
+            itemStyle: { color: '#6366F1' },
+            markLine: tierMarkLine,
+            data: nmData,
+          })
           break
         }
 
@@ -1172,9 +1402,13 @@ export default function SynchronizedMultiTierCanvas({
             g.items.forEach(item => {
               let valDisplay = '—'
               if (typeof item.value === 'number') {
-                valDisplay = (item.value !== 0 && (Math.abs(item.value) < 0.001 || Math.abs(item.value) > 10000))
-                  ? item.value.toExponential(2)
-                  : item.value.toFixed(item.value % 1 === 0 ? 1 : 2)
+                if (item.name.includes('%') || (g.unit === 'counts/sec' && nmMode === 'percent')) {
+                  valDisplay = `${item.value >= 0 ? '+' : ''}${item.value.toFixed(2)} %`
+                } else if (item.value !== 0 && (Math.abs(item.value) < 0.001 || Math.abs(item.value) > 10000)) {
+                  valDisplay = item.value.toExponential(2)
+                } else {
+                  valDisplay = item.value.toFixed(item.value % 1 === 0 ? 1 : 2)
+                }
               } else if (item.value != null) {
                 valDisplay = String(item.value)
               }
@@ -1245,8 +1479,27 @@ export default function SynchronizedMultiTierCanvas({
           case 'solar1-mag': seriesNames = ['SOLAR-1 Bt', 'SOLAR-1 Bz']; break
           case 'solar1-particles': seriesNames = ['p1: 47–68 keV', 'p8: 1.8–5.2 MeV']; break
           case 'stereo-particles': seriesNames = ['Ion B02', 'Ion B05']; break
-          case 'psnm-neutron': seriesNames = ['18-NM-64 Corrected', 'Bare Corrected']; break
-          case 'maw-neutron': seriesNames = ['Mawson NM Corrected']; break
+          case 'neutron-monitor': {
+            const stn = (c.station || 'OULU').toUpperCase()
+            if (stn === 'PSNM') {
+              seriesNames = nmMode === 'percent'
+                ? (showBare ? ['PSNM NM-64 (%)', 'PSNM Bare (%)'] : ['PSNM NM-64 (%)'])
+                : (showBare ? ['PSNM NM-64 Corrected', 'PSNM Bare Corrected'] : ['PSNM NM-64 Corrected'])
+            } else {
+              seriesNames = nmMode === 'percent' ? [`${stn} NM (%)`] : [`${stn} Count Rate`]
+            }
+            break
+          }
+          case 'psnm-neutron': {
+            seriesNames = nmMode === 'percent'
+              ? (showBare ? ['18-NM-64 (%)', 'Bare (%)'] : ['18-NM-64 (%)'])
+              : (showBare ? ['18-NM-64 Corrected', 'Bare Corrected'] : ['18-NM-64 Corrected'])
+            break
+          }
+          case 'maw-neutron': {
+            seriesNames = nmMode === 'percent' ? ['Mawson NM (%)'] : ['Mawson NM Corrected']
+            break
+          }
           case 'global-neutron': seriesNames = ['Oulu NM', 'South Pole NM']; break
           case 'sunspot-number': seriesNames = ['Sunspot Number']; break
           case 'moon-crater': seriesNames = ['D1&2 (Thin Silicon)', 'D3&4 (Thick Silicon)']; break
@@ -1275,7 +1528,7 @@ export default function SynchronizedMultiTierCanvas({
       yAxis: yAxisList,
       series: seriesList,
     }
-  }, [cards, telemetry, isLight, limit, appliedRange, sharedTimeRange, midnightTimestamps, lines])
+  }, [cards, telemetry, isLight, limit, appliedRange, sharedTimeRange, midnightTimestamps, lines, nmMode, showBare, stationBaselines])
 
   // Build combined export data
   const exportData = useMemo(() => {
@@ -1480,6 +1733,140 @@ export default function SynchronizedMultiTierCanvas({
               </button>
             )}
           </div>
+
+          {/* NM Mode & Baseline Controls (if Cosmic Ray card is present) */}
+          {hasCosmicRayCard && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  background: isLight ? '#F1F5F9' : 'rgba(255, 255, 255, 0.06)',
+                  border: isLight ? '1px solid #CBD5E1' : '1px solid rgba(255, 255, 255, 0.15)',
+                  borderRadius: 4,
+                  overflow: 'hidden',
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: 12,
+                }}
+              >
+                <span style={{ padding: '4px 8px', color: isLight ? '#64748B' : '#94A3B8', fontWeight: 600 }}>
+                  NM Mode:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setNmMode('percent')}
+                  style={{
+                    padding: '4px 8px',
+                    background: nmMode === 'percent' ? (isLight ? '#4F46E5' : '#818CF8') : 'transparent',
+                    color: nmMode === 'percent' ? '#FFFFFF' : (isLight ? '#475569' : '#94A3B8'),
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontWeight: nmMode === 'percent' ? 700 : 500,
+                  }}
+                >
+                  ΔN/N₀ (%)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNmMode('cts')}
+                  style={{
+                    padding: '4px 8px',
+                    background: nmMode === 'cts' ? (isLight ? '#4F46E5' : '#818CF8') : 'transparent',
+                    color: nmMode === 'cts' ? '#FFFFFF' : (isLight ? '#475569' : '#94A3B8'),
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontWeight: nmMode === 'cts' ? 700 : 500,
+                  }}
+                >
+                  CTS
+                </button>
+              </div>
+
+              {/* Baseline Picker matching CosmicHelioOverview */}
+              {nmMode === 'percent' && (
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <DualMonthDatePicker
+                    startDate={customBaseStart || defaultStartDate}
+                    endDate={customBaseEnd || defaultEndDate}
+                    onApply={(s, e) => {
+                      setCustomBaseStart(s)
+                      setCustomBaseEnd(e)
+                    }}
+                    accentColor={isLight ? '#4F46E5' : '#818CF8'}
+                    applyText="BASE"
+                    compact={true}
+                  />
+
+                  {customBaseStart && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCustomBaseStart('')
+                        setCustomBaseEnd('')
+                      }}
+                      style={{
+                        padding: '3px 6px',
+                        borderRadius: 3,
+                        background: 'transparent',
+                        border: isLight ? '1px solid #CBD5E1' : '1px solid rgba(255,255,255,0.2)',
+                        color: isLight ? '#64748B' : '#94A3B8',
+                        fontSize: 10.5,
+                        fontFamily: 'var(--font-mono)',
+                        cursor: 'pointer',
+                      }}
+                      title="Reset baseline to window average"
+                    >
+                      RESET
+                    </button>
+                  )}
+
+                  {avgSummary && (
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontFamily: 'var(--font-mono)',
+                        padding: '3px 8px',
+                        borderRadius: 4,
+                        background: isLight ? '#EEF2FF' : 'rgba(99, 102, 241, 0.1)',
+                        border: isLight ? '1px solid #C7D2FE' : '1px solid rgba(99, 102, 241, 0.25)',
+                        color: isLight ? '#4338CA' : '#A5B4FC',
+                      }}
+                    >
+                      {avgSummary}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {/* Bare Counter Checkbox if PSNM present */}
+              {hasPsnmCard && (
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    fontSize: 11.5,
+                    fontFamily: 'var(--font-mono)',
+                    color: isLight ? '#334155' : '#CBD5E1',
+                    cursor: 'pointer',
+                    userSelect: 'none',
+                    padding: '3px 8px',
+                    borderRadius: 4,
+                    background: isLight ? '#F8FAFC' : 'rgba(255,255,255,0.04)',
+                    border: isLight ? '1px solid #E2E8F0' : '1px solid rgba(255,255,255,0.1)',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={showBare}
+                    onChange={e => setShowBare(e.target.checked)}
+                    style={{ cursor: 'pointer', accentColor: '#34D399' }}
+                  />
+                  <span>Bare</span>
+                </label>
+              )}
+            </div>
+          )}
 
           {/* DateRangeToolbar */}
           {onLimitChange && (
@@ -1826,7 +2213,7 @@ export default function SynchronizedMultiTierCanvas({
                           textTransform: 'uppercase',
                         }}
                       >
-                        {cat.source || 'SPACE'}
+                        {(cat as any).source || 'SPACE'}
                       </span>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

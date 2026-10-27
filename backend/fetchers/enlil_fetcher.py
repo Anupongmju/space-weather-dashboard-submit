@@ -123,7 +123,7 @@ def fetch_realtime_enlil_video():
             return None
 
         latest_mp4_path = os.path.join(STATIC_DIR, "enlil_latest.mp4")
-        iio.imwrite(latest_mp4_path, images, fps=12)
+        iio.imwrite(latest_mp4_path, images, fps=12, macro_block_size=1)
 
         mp4_size = os.path.getsize(latest_mp4_path)
         now_ts = int(datetime.now().timestamp() * 1000)

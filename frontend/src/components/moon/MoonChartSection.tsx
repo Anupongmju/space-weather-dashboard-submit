@@ -13,6 +13,7 @@ interface MoonChartSectionProps {
   selectedEvent?: MoonEventPosition | null
   onSelectEvent?: (event: MoonEventPosition) => void
   onScrollToOrbit: () => void
+  isPortrait?: boolean
 }
 
 const PHASE_ICON: Record<string, string> = {
@@ -41,26 +42,21 @@ const fmtProton = (v: number | null | undefined) => {
   return v.toFixed(3)
 }
 
-const CH_COLORS = [
-  '#38BDF8', // ch0  1-2 MeV       cyan
-  '#22D3EE', // ch1  2-3 MeV       sky
-  '#67E8F9', // ch2  2-4 MeV       light-cyan
-  '#4ADE80', // ch3  4-7 MeV       green
-  '#86EFAC', // ch4  6-11 MeV      light-green
-  '#FBBF24', // ch5  12-23 MeV     amber
-  '#FCD34D', // ch6  26-38 MeV     light-amber
-  '#F97316', // ch7  41-77 MeV     orange
-  '#A855F7', // ch8  81-98 MeV     purple
-  '#C084FC', // ch9  96-118 MeV    light-purple
-  '#EC4899', // ch10 115-138 MeV   pink
-  '#F43F5E', // ch11 153-229 MeV   rose
-  '#EF4444', // ch12 267-390 MeV   red
+const INT_COLORS = [
+  '#38BDF8', // ch0  >=1 MeV    sky blue
+  '#22C55E', // ch1  >=5 MeV    bright green
+  '#F59E0B', // ch2  >=10 MeV   amber / golden (NOAA S-Scale Benchmark)
+  '#06B6D4', // ch3  >=30 MeV   cyan
+  '#8B5CF6', // ch4  >=50 MeV   purple
+  '#EC4899', // ch5  >=60 MeV   pink
+  '#EF4444', // ch6  >=100 MeV  crimson red
+  '#94A3B8', // ch7  >=500 MeV  silver / slate
+  '#A855F7', '#C084FC', '#F43F5E', '#10B981', '#6366F1',
 ]
 
-const DEFAULT_DIFF_LABELS = [
-  '1-2 MeV', '2-3 MeV', '2-4 MeV', '4-7 MeV', '6-11 MeV',
-  '12-23 MeV', '26-38 MeV', '41-77 MeV',
-  '81-98 MeV', '96-118 MeV', '115-138 MeV', '153-229 MeV', '267-390 MeV',
+const DEFAULT_INT_LABELS = [
+  '>=1 MeV', '>=5 MeV', '>=10 MeV', '>=30 MeV',
+  '>=50 MeV', '>=60 MeV', '>=100 MeV', '>=500 MeV',
 ]
 
 const MoonChartSection = React.memo(function MoonChartSection({
@@ -68,13 +64,14 @@ const MoonChartSection = React.memo(function MoonChartSection({
   selectedEvent,
   onSelectEvent,
   onScrollToOrbit,
+  isPortrait = false,
 }: MoonChartSectionProps) {
   const { theme } = useTheme()
   const isLight = theme === 'light'
 
   const [internalSelectedId, setInternalSelectedId] = useState<number>(23)
   const [craterLogScale, setCraterLogScale] = useState<boolean>(true)
-  const [goesLogScale, setGoesLogScale] = useState<boolean>(false)
+  const [goesLogScale, setGoesLogScale] = useState<boolean>(true)
   const [isCraterFs, setIsCraterFs] = useState(false)
   const [isGoesFs, setIsGoesFs] = useState(false)
   const craterPanelRef = useRef<HTMLDivElement>(null)
@@ -128,7 +125,7 @@ const MoonChartSection = React.memo(function MoonChartSection({
   const hasValidDose = dose?.status === 'VALID' && (dose.hourly?.length ?? 0) > 0
   const hasValidGoes = goes?.status === 'VALID' && (goes.series?.length ?? 0) > 0
 
-  const chLabels = useMemo(() => goes?.channel_labels || DEFAULT_DIFF_LABELS, [goes])
+  const chLabels = useMemo(() => goes?.channel_labels || DEFAULT_INT_LABELS, [goes])
 
   const chartRefCrater = useRef<any>(null)
   const chartRefGoes = useRef<any>(null)
@@ -189,6 +186,22 @@ const MoonChartSection = React.memo(function MoonChartSection({
     timeRangeText: `${activeEvent?.date ?? 'Event'} ± 4 days`,
     totalRecords: exportDataGoes.length
   }), [goes?.satellite, activeEvent?.date, exportDataGoes.length])
+
+  // Dynamic minimum bound for CRaTER log scale to eliminate empty void at bottom
+  const craterLogMin = useMemo(() => {
+    if (!craterLogScale) return 'dataMin'
+    if (!dose?.hourly?.length) return 0.008
+    let minV = Infinity
+    for (const h of dose.hourly) {
+      for (const val of [h.d12, h.d34, h.d56]) {
+        if (val !== null && val !== undefined && val > 0 && val < minV) minV = val
+      }
+    }
+    if (minV === Infinity) return 0.008
+    if (minV >= 0.008) return 0.008
+    if (minV >= 0.005) return 0.005
+    return 0.001
+  }, [dose?.hourly, craterLogScale])
 
   // ── ECharts Option for CRaTER (7-Day Hardware-Accelerated Canvas with Mouse Wheel Zoom) ──
   const craterOption = useMemo(() => {
@@ -292,7 +305,7 @@ const MoonChartSection = React.memo(function MoonChartSection({
       },
       yAxis: {
         type: craterLogScale ? 'log' : 'value',
-        min: craterLogScale ? 0.005 : 'dataMin',
+        min: craterLogScale ? craterLogMin : 'dataMin',
         axisLine: { lineStyle: { color: isLight ? 'rgba(0,0,0,0.15)' : 'rgba(255,255,255,0.18)' } },
         splitLine: { lineStyle: { color: isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)', type: 'dashed' } },
         axisLabel: {
@@ -346,7 +359,7 @@ const MoonChartSection = React.memo(function MoonChartSection({
         },
       ],
     }
-  }, [hasValidDose, dose, activeEvent, craterLogScale, isLight])
+  }, [hasValidDose, dose, activeEvent, craterLogScale, craterLogMin, isLight])
 
   // ── ECharts Option for GOES Differential Proton Flux (High-Performance 60FPS LTTB Sampling) ──
   const goesOption = useMemo(() => {
@@ -385,13 +398,19 @@ const MoonChartSection = React.memo(function MoonChartSection({
     } : undefined
 
     const seriesList: any[] = []
-    for (let k = 0; k < 13; k++) {
+    const chCount = chLabels.length
+    for (let k = 0; k < chCount; k++) {
       const label = chLabels[k]
       if (!label) continue
-      const dataPts = goes.series.map((g: any) => g[`ch${k}`] ?? null)
+      const dataPts = goes.series.map((g: any) => {
+        const v = g[`ch${k}`]
+        if (v === null || v === undefined) return null
+        return goesLogScale ? Math.max(0.1, v) : v
+      })
       const hasAnyData = dataPts.some(v => v !== null && v !== undefined)
       if (!hasAnyData) continue
 
+      const isKeyStormChannel = k === 2 || label.includes('>=10') || label.includes('>10')
       seriesList.push({
         name: label,
         type: 'line',
@@ -401,8 +420,11 @@ const MoonChartSection = React.memo(function MoonChartSection({
         progressive: 3000,        // Progressive canvas chunking
         connectNulls: true,
         showSymbol: false,
-        lineStyle: { color: CH_COLORS[k], width: k === 0 ? 2 : 1.4 },
-        ...(k === 0 ? { markLine: markLineConfig } : {}),
+        lineStyle: {
+          color: INT_COLORS[k] ?? '#38BDF8',
+          width: isKeyStormChannel ? 2.2 : 1.4,
+        },
+        ...(isKeyStormChannel ? { markLine: markLineConfig } : {}),
       })
     }
 
@@ -470,7 +492,7 @@ const MoonChartSection = React.memo(function MoonChartSection({
       },
       yAxis: {
         type: goesLogScale ? 'log' : 'value',
-        min: goesLogScale ? 0.001 : 'dataMin',
+        min: goesLogScale ? 0.1 : 'dataMin',
         axisLine: { lineStyle: { color: isLight ? 'rgba(0,0,0,0.15)' : 'rgba(255,255,255,0.18)' } },
         splitLine: { lineStyle: { color: isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)', type: 'dashed' } },
         axisLabel: {
@@ -489,7 +511,7 @@ const MoonChartSection = React.memo(function MoonChartSection({
     if (!goes?.series?.length) return null
     let maxV = -Infinity
     for (const pt of goes.series) {
-      const v = pt.p_low ?? pt.ch0
+      const v = pt.ch2 ?? pt.p_low ?? pt.ch0
       if (v !== null && v !== undefined && v > maxV) maxV = v
     }
     return maxV === -Infinity ? null : maxV
@@ -509,7 +531,7 @@ const MoonChartSection = React.memo(function MoonChartSection({
       style={{
         position: 'relative',
         width: '100%',
-        minHeight: '100vh',
+        minHeight: 'auto',
         background: isLight ? '#F1F5F9' : '#030712',
         color: isLight ? '#0F172A' : '#F8FAFC',
         overflowX: 'hidden',
@@ -568,10 +590,40 @@ const MoonChartSection = React.memo(function MoonChartSection({
           padding: 4px 10px;
           border-radius: 2px;
         }
+
+        .moon-chart-canvas {
+          width: 100%;
+          height: 260px;
+          min-width: 0;
+          position: relative;
+        }
+
+        .moon-chart-container {
+          max-width: 1400px;
+          margin: 0 auto;
+          padding: 32px 24px 36px;
+        }
+
+        .moon-dual-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+          gap: 16px;
+        }
+
+        @media (max-width: 768px) {
+          .moon-chart-container {
+            padding: 16px 12px 24px;
+          }
+          .moon-dual-grid {
+            grid-template-columns: 1fr;
+            gap: 12px;
+          }
+        }
       `}</style>
 
       {/* ── TOP SEAM FADE DOWN: Deep orbit black fades DOWN into dashboard (54px) ── */}
       <div
+        className="moon-chart-seam"
         style={{
           position: 'absolute',
           top: 0,
@@ -587,11 +639,11 @@ const MoonChartSection = React.memo(function MoonChartSection({
       />
 
       {/* ── Main content ── */}
-      <div style={{ maxWidth: 1400, margin: '0 auto', padding: '40px 28px 72px' }}>
+      <div className="moon-chart-container">
 
         {/* ── Header Row ── */}
         <div
-          className="cs-fadein cs-fadein-1"
+          className="cs-fadein cs-fadein-1 moon-chart-header-row"
           style={{
             display: 'flex',
             alignItems: 'flex-end',
@@ -629,6 +681,7 @@ const MoonChartSection = React.memo(function MoonChartSection({
               7-DAY EVENT SPECTRUM ANALYSIS
             </h2>
             <div
+              className="moon-chart-header-sub"
               style={{
                 fontSize: 14,
                 color: isLight ? '#64748B' : '#94A3B8',
@@ -642,6 +695,7 @@ const MoonChartSection = React.memo(function MoonChartSection({
 
           <button
             onClick={onScrollToOrbit}
+            className="moon-back-orbit-btn"
             style={{
               background: isLight ? '#FFFFFF' : 'rgba(15,23,42,0.8)',
               backdropFilter: 'blur(8px)',
@@ -673,7 +727,7 @@ const MoonChartSection = React.memo(function MoonChartSection({
         </div>
 
         {/* ── Event Selector ── */}
-        <div className="cs-fadein cs-fadein-2" style={{ marginBottom: 18 }}>
+        <div className="cs-fadein cs-fadein-2 moon-event-selector-wrap" style={{ marginBottom: 18 }}>
           <div
             style={{
               fontSize: 12,
@@ -686,7 +740,7 @@ const MoonChartSection = React.memo(function MoonChartSection({
           >
             Select Event — Click to switch 24H CRaTER & 7-Day GOES Proton charts
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+          <div className="moon-pill-scroll" style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
             {events.map(evt => (
               <button
                 key={evt.id}
@@ -706,7 +760,7 @@ const MoonChartSection = React.memo(function MoonChartSection({
         {/* ── Active Event Info Strip ── */}
         {activeEvent && (
           <div
-            className="cs-fadein cs-fadein-2"
+            className="cs-fadein cs-fadein-2 moon-event-strip"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -752,7 +806,7 @@ const MoonChartSection = React.memo(function MoonChartSection({
         )}
 
         {/* ── Dual Chart Grid ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(540px, 1fr))', gap: 16 }}>
+        <div className="moon-dual-grid">
 
           {/* ═══ LEFT: CRaTER ═══ */}
           <div
@@ -908,7 +962,7 @@ const MoonChartSection = React.memo(function MoonChartSection({
                 </div>
 
                 {/* Chart (Hardware-accelerated ECharts with Mouse-Wheel Zoom) */}
-                <div style={{ width: '100%', height: 260, minWidth: 0, position: 'relative' }}>
+                <div className="moon-chart-canvas">
                   {hasValidDose && craterOption ? (
                     <ReactECharts
                       ref={chartRefCrater}
@@ -957,8 +1011,8 @@ const MoonChartSection = React.memo(function MoonChartSection({
               <SciFiFullscreenOverlay
                 isFullscreen={true}
                 onClose={toggleGoesFs}
-                title={`${goes?.satellite ?? 'GOES'} PROTON DIFFERENTIAL FLUX`}
-                subtitle="GOES SGPS 13-Channel Energy Spectrum (−3d to +4d)"
+                title={`${goes?.satellite ?? 'GOES'} PROTON INTEGRAL FLUX`}
+                subtitle="GOES SGPS 8 Integral Energy Channels (−3d to +4d) · NOAA SWPC Standard"
                 accentColor="#FBBF24"
                 extra={
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -987,8 +1041,8 @@ const MoonChartSection = React.memo(function MoonChartSection({
                       {goesLogScale ? '📊 LOG SCALE' : '📈 LINEAR'}
                     </button>
                     {hasValidGoes && (
-                      <span style={{ fontSize: 12, fontFamily: 'var(--font-mono)', color: isLight ? '#0284C7' : '#38BDF8', fontWeight: 700 }}>
-                        7D PEAK: {fmtProton(peakGoesLow)} {goes?.mode === 'DIFFERENTIAL' ? 'diff-flux' : 'pfu'}
+                      <span style={{ fontSize: 12, fontFamily: 'var(--font-mono)', color: isLight ? '#D97706' : '#F59E0B', fontWeight: 700 }}>
+                        7D PEAK &gt;=10 MeV: {fmtProton(peakGoesLow)} pfu
                       </span>
                     )}
                   </div>
@@ -1017,7 +1071,7 @@ const MoonChartSection = React.memo(function MoonChartSection({
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4, flexWrap: 'wrap' }}>
                       <span style={{ fontSize: 13, fontWeight: 700, color: isLight ? '#B45309' : '#FBBF24', fontFamily: 'var(--font-mono)' }}>
-                        ● {goes?.satellite ?? 'GOES'} Proton {goes?.mode === 'DIFFERENTIAL' ? 'Diff-Flux' : 'Integral Flux'} · 7-Day Window
+                        ● {goes?.satellite ?? 'GOES'} Proton Integral Flux (pfu) · 7-Day Window
                       </span>
                       <button
                         onClick={() => setGoesLogScale(prev => !prev)}
@@ -1079,22 +1133,22 @@ const MoonChartSection = React.memo(function MoonChartSection({
                       />
                     </div>
                     <div style={{ fontSize: 10.5, color: '#64748B', fontFamily: 'var(--font-mono)' }}>
-                      GOES SGPS 13-Channel Energy Spectrum (−3d to +4d)
+                      GOES SGPS 8 Integral Energy Channels (−3d to +4d) · NOAA SWPC Standard
                     </div>
                   </div>
                   {hasValidGoes && (
                     <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: 12, color: isLight ? '#64748B' : '#475569', fontFamily: 'var(--font-mono)', marginBottom: 1 }}>7D PEAK LOW-E</div>
-                      <div style={{ fontSize: 18, fontWeight: 800, color: isLight ? '#0284C7' : '#38BDF8', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>
+                      <div style={{ fontSize: 12, color: isLight ? '#64748B' : '#475569', fontFamily: 'var(--font-mono)', marginBottom: 1 }}>7D PEAK &gt;=10 MeV</div>
+                      <div style={{ fontSize: 18, fontWeight: 800, color: isLight ? '#D97706' : '#F59E0B', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>
                         {fmtProton(peakGoesLow)}
                       </div>
-                      <div style={{ fontSize: 12, color: isLight ? '#64748B' : '#475569', fontFamily: 'var(--font-mono)' }}>{goes?.mode === 'DIFFERENTIAL' ? 'diff-flux' : 'pfu'}</div>
+                      <div style={{ fontSize: 12, color: isLight ? '#64748B' : '#475569', fontFamily: 'var(--font-mono)' }}>pfu</div>
                     </div>
                   )}
                 </div>
 
                 {/* Chart (Hardware-accelerated ECharts with Mouse-Wheel Zoom) */}
-                <div style={{ width: '100%', height: 260, minWidth: 0, position: 'relative' }}>
+                <div className="moon-chart-canvas">
                   {hasValidGoes && goesOption ? (
                     <ReactECharts
                       ref={chartRefGoes}
@@ -1117,12 +1171,31 @@ const MoonChartSection = React.memo(function MoonChartSection({
                   borderTop: isLight ? '1px solid rgba(0,0,0,0.06)' : '1px solid rgba(255,255,255,0.06)',
                   flexWrap: 'wrap'
                 }}>
-                  {Array.from({ length: 13 }, (_, k) => {
-                    const label = chLabels[k]
+                  {chLabels.map((label, k) => {
                     if (!label) return null
+                    const isKey = k === 2 || label.includes('>=10') || label.includes('>10')
                     return (
-                      <span key={label} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, fontFamily: 'var(--font-mono)', color: isLight ? '#475569' : '#64748B' }}>
-                        <span style={{ display: 'inline-block', width: 12, height: 2, background: CH_COLORS[k], borderRadius: 1 }} />
+                      <span
+                        key={label}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          fontSize: 12,
+                          fontFamily: 'var(--font-mono)',
+                          color: isKey ? (isLight ? '#B45309' : '#F59E0B') : (isLight ? '#475569' : '#94A3B8'),
+                          fontWeight: isKey ? 700 : 400
+                        }}
+                      >
+                        <span
+                          style={{
+                            display: 'inline-block',
+                            width: isKey ? 16 : 12,
+                            height: isKey ? 3 : 2,
+                            background: INT_COLORS[k] ?? '#38BDF8',
+                            borderRadius: 1
+                          }}
+                        />
                         {label}
                       </span>
                     )
@@ -1140,6 +1213,7 @@ const MoonChartSection = React.memo(function MoonChartSection({
 
         {/* ── Footer ── */}
         <div
+          className="moon-chart-subfooter"
           style={{
             marginTop: 28,
             paddingTop: 16,

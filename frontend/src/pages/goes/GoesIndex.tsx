@@ -1,11 +1,12 @@
 import { useNavigate } from 'react-router-dom'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Zap, RadioTower, Waves, Magnet, Wind, ArrowRight, Sun } from 'lucide-react'
 import { fetchAllGOES } from '../../services/goesService'
 import StatusBadge from '../../components/ui/StatusBadge'
 import { useTheme } from '../../context/ThemeContext'
 
-const cards = [
+const cards_en = [
   { path: '/goes/xray', icon: Zap, color: '#3498DB', label: 'X-RAY FLUX', sub: '1–8 Å & 0.5–4 Å', desc: 'Solar X-ray flux for flare classification A/B/C/M/X' },
   { path: '/goes/proton', icon: RadioTower, color: '#3b82f6', label: 'PROTON FLUX', sub: 'Integral proton flux', desc: 'Multi-energy band proton flux >1, >5, >10, >50, >100 MeV' },
   { path: '/goes/electron', icon: Waves, color: '#a855f7', label: 'ELECTRON FLUX', sub: 'Integral electron flux', desc: '>0.8 MeV and >2 MeV relativistic electrons' },
@@ -14,10 +15,22 @@ const cards = [
   { path: '/goes/suvi', icon: Sun, color: '#38bdf8', label: 'SUVI IMAGERY', sub: 'Solar Ultraviolet Imager', desc: 'Extreme ultraviolet solar corona in 6 wavelengths: 94, 131, 171, 195, 284, 304 Å' },
 ]
 
+const cards_th = [
+  { path: '/goes/xray', icon: Zap, color: '#3498DB', label: 'X-RAY FLUX', sub: 'ฟลักซ์รังสีเอกซ์ 1–8 Å และ 0.5–4 Å', desc: 'ฟลักซ์รังสีเอกซ์ดวงอาทิตย์สำหรับการจัดระดับการปะทุ A/B/C/M/X' },
+  { path: '/goes/proton', icon: RadioTower, color: '#3b82f6', label: 'PROTON FLUX', sub: 'ฟลักซ์โปรตอนรวม', desc: 'ฟลักซ์โปรตอนหลายช่วงพลังงาน >1, >5, >10, >50, >100 MeV' },
+  { path: '/goes/electron', icon: Waves, color: '#a855f7', label: 'ELECTRON FLUX', sub: 'ฟลักซ์อิเล็กตรอนรวม', desc: 'อิเล็กตรอนความเร็วสัมพัทธภาพพลังงาน >0.8 MeV และ >2 MeV' },
+  { path: '/goes/mag', icon: Magnet, color: '#22c55e', label: 'MAGNETIC FLUX', sub: 'สนามแม่เหล็กดาวเทียมค้างฟ้า', desc: 'องค์ประกอบสนามแม่เหล็ก Hp, He, Hn, Ht ที่วงโคจร GEO' },
+  { path: '/goes/wind', icon: Wind, color: '#f59e0b', label: 'SOLAR WIND', sub: 'ลมสุริยะที่วงโคจร GEO', desc: 'ความหนาแน่น ความเร็วรวม และอุณหภูมิของลมสุริยะที่วงโคจรค้างฟ้า' },
+  { path: '/goes/suvi', icon: Sun, color: '#38bdf8', label: 'SUVI IMAGERY', sub: 'กล้องตรวจวัดรังสีอัลตราไวโอเลตแบบเอกซ์ตรีม', desc: 'โคโรนาของดวงอาทิตย์ในย่านอัลตราไวโอเลตแบบเอกซ์ตรีม 6 ความยาวคลื่น: 94, 131, 171, 195, 284, 304 Å' },
+]
+
 export default function GoesIndex() {
   const navigate = useNavigate()
   const { theme } = useTheme()
   const isLight = theme === 'light'
+  const { i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
+  const cards = isThai ? cards_th : cards_en
 
   const [loading, setLoading] = useState(false)
   const [status, setStatus] = useState<any>(null)
@@ -28,7 +41,7 @@ export default function GoesIndex() {
     setLoading(true); setStatus(null)
     try {
       await fetchAllGOES()
-      setStatus({ ok: true, msg: 'All GOES data fetched and saved successfully' })
+      setStatus({ ok: true, msg: isThai ? 'ดึงและบันทึกข้อมูล GOES ทั้งหมดเรียบร้อยแล้ว' : 'All GOES data fetched and saved successfully' })
     } catch (e: any) {
       setStatus({ ok: false, msg: e.message })
     } finally { setLoading(false) }
@@ -55,15 +68,15 @@ export default function GoesIndex() {
               color: isLight ? '#0C1E35' : '#F8F8FF',
               margin: 0
             }}>
-              GOES <span style={{ color: isLight ? '#1A6DB5' : '#3B82F6' }}>SATELLITE</span>
+              GOES <span style={{ color: isLight ? '#1A6DB5' : '#3B82F6' }}>{isThai ? 'ดาวเทียม' : 'SATELLITE'}</span>
             </h1>
           </div>
           <p style={{ color: isLight ? '#475569' : '#A0A0B8', fontSize: 13, fontFamily: 'var(--font-mono)', margin: 0 }}>
-            Geostationary Operational Environmental Satellite · NOAA / SWPC
+            {isThai ? 'ดาวเทียมอุตุนิยมวิทยาและสิ่งแวดล้อมวงโคจรค้างฟ้า · NOAA / SWPC' : 'Geostationary Operational Environmental Satellite · NOAA / SWPC'}
           </p>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10 }}>
-          <StatusBadge status="normal" label="Online" />
+          <StatusBadge status="normal" label={isThai ? 'ออนไลน์' : 'Online'} />
           <button
             onClick={handleFetchAll}
             onMouseEnter={() => setBtnHover(true)}
@@ -83,7 +96,7 @@ export default function GoesIndex() {
               transition: 'all 0.2s',
             }}
           >
-            {loading ? 'Fetching...' : '⬇ Fetch All GOES Data'}
+            {loading ? (isThai ? 'กำลังดึงข้อมูล...' : 'Fetching...') : (isThai ? '⬇ ดึงข้อมูล GOES ทั้งหมด' : '⬇ Fetch All GOES Data')}
           </button>
         </div>
       </div>

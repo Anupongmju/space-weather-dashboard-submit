@@ -22,10 +22,12 @@ import ExportChartMenu from '../../components/ui/ExportChartMenu'
 import { ExportColumn } from '../../utils/exportHelpers'
 import { useLineDrawing } from '../../hooks/useLineDrawing'
 import TrendLineOverlay, { buildMarkLines } from '../../components/ui/TrendLineOverlay'
+import { useTranslation } from 'react-i18next'
 import { formatPowerOf10, formatUTCTime } from '../../utils/formatters'
 import { useTheme } from '../../context/ThemeContext'
 import DateRangeToolbar, { TimeRange } from '../../components/ui/DateRangeToolbar'
 import DualMonthDatePicker from '../../components/ui/DualMonthDatePicker'
+import { cleanProtonDropouts } from '../../utils/chartHelpers'
 
 const PROTON_COLORS: Record<string, string> = {
   '>=1 MeV': '#60A5FA',   // Bright Blue
@@ -46,15 +48,47 @@ export interface CosmicHelioOverviewProps {
 export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChange }: CosmicHelioOverviewProps) {
   const { theme } = useTheme()
   const isLight = theme === 'light'
+  const { t, i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const chartRef = useRef<any>(null)
   const chartWrapperRef = useRef<HTMLDivElement>(null)
   const [isOverviewFs, setIsOverviewFs] = useState(false)
 
+  // Measure available height in fullscreen (especially portrait/vertical orientation)
+  const [fsHeight, setFsHeight] = useState<number>(() => {
+    if (typeof window === 'undefined') return 1480
+    const isPortrait = window.innerHeight > window.innerWidth
+    return isPortrait ? Math.max(1050, window.innerHeight - 135) : Math.max(1480, window.innerHeight - 135)
+  })
+
+  useEffect(() => {
+    const updateFsHeight = () => {
+      const isPortrait = window.innerHeight > window.innerWidth
+      const h = isPortrait ? Math.max(1050, window.innerHeight - 135) : Math.max(1480, window.innerHeight - 135)
+      setFsHeight(h)
+      if (chartRef.current) {
+        chartRef.current.getEchartsInstance?.()?.resize()
+      }
+    }
+    window.addEventListener('resize', updateFsHeight)
+    return () => window.removeEventListener('resize', updateFsHeight)
+  }, [])
+
   useEffect(() => {
     const handleFsChange = () => {
-      setIsOverviewFs(document.fullscreenElement === chartWrapperRef.current)
-      setTimeout(() => window.dispatchEvent(new Event('resize')), 50)
-      setTimeout(() => window.dispatchEvent(new Event('resize')), 200)
+      const isFs = document.fullscreenElement === chartWrapperRef.current
+      setIsOverviewFs(isFs)
+      const isPortrait = window.innerHeight > window.innerWidth
+      const h = isPortrait ? Math.max(1050, window.innerHeight - 135) : Math.max(1480, window.innerHeight - 135)
+      setFsHeight(h)
+      setTimeout(() => {
+        window.dispatchEvent(new Event('resize'))
+        chartRef.current?.getEchartsInstance?.()?.resize()
+      }, 50)
+      setTimeout(() => {
+        window.dispatchEvent(new Event('resize'))
+        chartRef.current?.getEchartsInstance?.()?.resize()
+      }, 200)
     }
     document.addEventListener('fullscreenchange', handleFsChange)
     return () => document.removeEventListener('fullscreenchange', handleFsChange)
@@ -177,7 +211,12 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
 
   // Process GOES Integral Protons
   const integralProtonRaw = useMemo(() => {
-    return protonRaw.filter((r: any) => r.energy && r.energy.startsWith('>='))
+    return protonRaw.filter((r: any) => 
+      r.energy && 
+      r.energy.startsWith('>=') && 
+      !r.energy.includes('East') && 
+      !r.energy.includes('West')
+    )
   }, [protonRaw])
 
   const protonPivoted = useMemo(() => {
@@ -186,9 +225,10 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
       if (!map[r.time_tag]) map[r.time_tag] = { time_tag: r.time_tag }
       map[r.time_tag][r.energy] = r.flux
     })
-    return Object.values(map).sort(
+    const sorted = Object.values(map).sort(
       (a: any, b: any) => new Date(a.time_tag).getTime() - new Date(b.time_tag).getTime()
     )
+    return cleanProtonDropouts(sorted)
   }, [integralProtonRaw])
 
   const energyBands = useMemo(() => {
@@ -222,8 +262,8 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
     },
     { key: 'psnm_b_nm', label: 'PSNM B/NM', width: 16, format: (v) => v != null ? Number(v).toFixed(4) : 'N/A' },
     { key: 'maw_b_nm', label: 'Mawson B/NM', width: 16, format: (v) => v != null ? Number(v).toFixed(4) : 'N/A' },
-    { key: 'psnm_leader', label: 'PSNM Leader (cts)', width: 16, format: (v) => v != null ? Number(v).toFixed(3) : 'N/A' },
-    { key: 'maw_leader', label: 'Mawson Leader (cts)', width: 16, format: (v) => v != null ? Number(v).toFixed(3) : 'N/A' },
+    { key: 'psnm_leader', label: 'PSNM Leader', width: 16, format: (v) => v != null ? Number(v).toFixed(3) : 'N/A' },
+    { key: 'maw_leader', label: 'Mawson Leader', width: 16, format: (v) => v != null ? Number(v).toFixed(3) : 'N/A' },
     { key: 'crater_d12', label: 'CRaTER D12 (cGy/d)', width: 18, format: (v) => v != null ? Number(v).toFixed(4) : 'N/A' },
     { key: 'crater_d34', label: 'CRaTER D34 (cGy/d)', width: 18, format: (v) => v != null ? Number(v).toFixed(4) : 'N/A' },
     { key: 'crater_d56', label: 'CRaTER D56 (cGy/d)', width: 18, format: (v) => v != null ? Number(v).toFixed(4) : 'N/A' },
@@ -430,18 +470,29 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
     return midnights
   }, [sharedTimeRange])
 
-  // 9 Grids Layout matching StandardOverview exact proportions:
-  const GRIDS = [
-    { top: 40,   left: 95, right: 85, height: 125 }, // 0: Standard NM (PSNM vs Mawson)
-    { top: 200,  left: 95, right: 85, height: 125 }, // 1: Bare (PSNM vs Mawson)
-    { top: 360,  left: 95, right: 85, height: 125 }, // 2: Leader (PSNM vs Mawson)
-    { top: 520,  left: 95, right: 85, height: 125 }, // 3: CRaTER Dose Rates
-    { top: 680,  left: 95, right: 85, height: 120 }, // 4: ACE IMF Bt & Bz
-    { top: 835,  left: 95, right: 85, height: 120 }, // 5: ACE IMF Bx - By
-    { top: 990,  left: 95, right: 85, height: 120 }, // 6: ACE SW Speed
-    { top: 1145, left: 95, right: 85, height: 130 }, // 7: GOES Integral Proton Flux
-    { top: 1310, left: 95, right: 85, height: 130 }, // 8: GOES X-ray Flux
-  ]
+  const effectiveChartHeight = isOverviewFs ? fsHeight : 1480
+
+  const GRIDS = useMemo(() => {
+    const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768
+    
+    const topPad = effectiveChartHeight > 1600 ? 46 : (effectiveChartHeight < 1100 ? 28 : 36)
+    const bottomPad = effectiveChartHeight > 1600 ? 55 : (effectiveChartHeight < 1100 ? 36 : 45)
+    
+    const left = isNarrow ? 68 : 95
+    const right = isNarrow ? 25 : 85
+    
+    const gap = effectiveChartHeight > 1800 ? 38 : (effectiveChartHeight > 1300 ? 28 : (effectiveChartHeight < 1100 ? 14 : 20))
+    const totalGaps = 8 * gap
+    const available = effectiveChartHeight - topPad - bottomPad - totalGaps
+    const tierHeight = Math.max(48, Math.floor(available / 9))
+
+    return Array.from({ length: 9 }, (_, i) => ({
+      top: topPad + i * (tierHeight + gap),
+      left,
+      right,
+      height: tierHeight,
+    }))
+  }, [effectiveChartHeight])
 
   const axisLabelStyle = { color: isLight ? '#475569' : '#CBD5E1', fontSize: 13, fontFamily: 'monospace, sans-serif', fontWeight: 600 }
   const splitLineStyle = { show: true, lineStyle: { color: isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)', type: 'dashed' as const } }
@@ -759,10 +810,10 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
       legend: [
         {
           show: true,
-          top: 32,
-          right: 80,
+          top: Math.max(10, GRIDS[0].top - 8),
+          right: (typeof window !== 'undefined' && window.innerWidth < 768) ? 30 : 80,
           icon: 'roundRect',
-          itemGap: 12,
+          itemGap: (typeof window !== 'undefined' && window.innerWidth < 768) ? 6 : 12,
           itemWidth: 10,
           itemHeight: 4,
           textStyle: { color: isLight ? '#475569' : '#CBD5E1', fontSize: 12, fontFamily: 'var(--font-mono)', fontWeight: 600 },
@@ -770,10 +821,10 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
         },
         {
           show: true,
-          top: 192,
-          right: 80,
+          top: Math.max(10, GRIDS[1].top - 8),
+          right: (typeof window !== 'undefined' && window.innerWidth < 768) ? 30 : 80,
           icon: 'roundRect',
-          itemGap: 12,
+          itemGap: (typeof window !== 'undefined' && window.innerWidth < 768) ? 6 : 12,
           itemWidth: 10,
           itemHeight: 4,
           textStyle: { color: isLight ? '#475569' : '#CBD5E1', fontSize: 12, fontFamily: 'var(--font-mono)', fontWeight: 600 },
@@ -781,10 +832,10 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
         },
         {
           show: true,
-          top: 352,
-          right: 80,
+          top: Math.max(10, GRIDS[2].top - 8),
+          right: (typeof window !== 'undefined' && window.innerWidth < 768) ? 30 : 80,
           icon: 'roundRect',
-          itemGap: 12,
+          itemGap: (typeof window !== 'undefined' && window.innerWidth < 768) ? 6 : 12,
           itemWidth: 10,
           itemHeight: 4,
           textStyle: { color: isLight ? '#475569' : '#CBD5E1', fontSize: 12, fontFamily: 'var(--font-mono)', fontWeight: 600 },
@@ -792,10 +843,10 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
         },
         {
           show: true,
-          top: 512,
-          right: 80,
+          top: Math.max(10, GRIDS[3].top - 8),
+          right: (typeof window !== 'undefined' && window.innerWidth < 768) ? 30 : 80,
           icon: 'roundRect',
-          itemGap: 12,
+          itemGap: (typeof window !== 'undefined' && window.innerWidth < 768) ? 6 : 12,
           itemWidth: 10,
           itemHeight: 4,
           textStyle: { color: isLight ? '#475569' : '#CBD5E1', fontSize: 12, fontFamily: 'var(--font-mono)', fontWeight: 600 },
@@ -803,10 +854,10 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
         },
         {
           show: true,
-          top: 672,
-          right: 80,
+          top: Math.max(10, GRIDS[4].top - 8),
+          right: (typeof window !== 'undefined' && window.innerWidth < 768) ? 30 : 80,
           icon: 'roundRect',
-          itemGap: 12,
+          itemGap: (typeof window !== 'undefined' && window.innerWidth < 768) ? 6 : 12,
           itemWidth: 10,
           itemHeight: 4,
           textStyle: { color: isLight ? '#475569' : '#CBD5E1', fontSize: 12, fontFamily: 'var(--font-mono)', fontWeight: 600 },
@@ -814,10 +865,10 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
         },
         {
           show: true,
-          top: 1137,
-          right: 80,
+          top: Math.max(10, GRIDS[7].top - 8),
+          right: (typeof window !== 'undefined' && window.innerWidth < 768) ? 30 : 80,
           icon: 'roundRect',
-          itemGap: 12,
+          itemGap: (typeof window !== 'undefined' && window.innerWidth < 768) ? 6 : 12,
           itemWidth: 10,
           itemHeight: 4,
           textStyle: { color: isLight ? '#475569' : '#CBD5E1', fontSize: 12, fontFamily: 'var(--font-mono)', fontWeight: 600 },
@@ -825,10 +876,10 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
         },
         {
           show: true,
-          top: 1302,
-          right: 80,
+          top: Math.max(10, GRIDS[8].top - 8),
+          right: (typeof window !== 'undefined' && window.innerWidth < 768) ? 30 : 80,
           icon: 'roundRect',
-          itemGap: 14,
+          itemGap: (typeof window !== 'undefined' && window.innerWidth < 768) ? 8 : 14,
           itemWidth: 10,
           itemHeight: 4,
           textStyle: { color: isLight ? '#475569' : '#CBD5E1', fontSize: 12, fontFamily: 'var(--font-mono)', fontWeight: 600 },
@@ -869,7 +920,7 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
           }
         },
         {
-          ...yAxisBase(2, 'Leader (cts)', '#A78BFA'),
+          ...yAxisBase(2, 'Leader', '#A78BFA'),
           min: 0.7,
           max: 0.9,
           interval: 0.05,
@@ -1214,7 +1265,7 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
                 transition: 'all 0.15s ease'
               }}
             >
-              <Globe size={13} /> STANDARD OVERVIEW
+              <Globe size={13} /> {isThai ? 'ภาพรวมมาตรฐาน' : 'STANDARD OVERVIEW'}
             </button>
             <button
               onClick={() => onViewChange('cosmic')}
@@ -1235,7 +1286,7 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
                 transition: 'all 0.15s ease'
               }}
             >
-              <Satellite size={13} /> COSMIC & HELIOSPHERE (9-TIER)
+              <Satellite size={13} /> {isThai ? 'คอสมิกและเฮลิโอสเฟียร์ (9 ชั้น)' : 'COSMIC & HELIOSPHERE (9-TIER)'}
             </button>
             <Link
               to="/custom-studio"
@@ -1261,7 +1312,7 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
                 e.currentTarget.style.background = isLight ? 'rgba(2, 132, 199, 0.08)' : 'rgba(56, 189, 248, 0.12)'
               }}
             >
-              <BarChart3 size={13} /> CUSTOM STUDIO 📊
+              <BarChart3 size={13} /> {isThai ? 'สตูดิโอกำหนดเอง 📊' : 'CUSTOM STUDIO 📊'}
             </Link>
           </div>
         )}
@@ -1286,17 +1337,23 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
               margin: 0,
               letterSpacing: -0.5
             }}>
-              COSMIC & HELIOSPHERIC TELEMETRY
+              {isThai ? (
+                <>โทรมาตร <span style={{ color: isLight ? '#4F46E5' : '#818CF8' }}>คอสมิกและเฮลิโอสเฟียร์</span></>
+              ) : (
+                'COSMIC & HELIOSPHERIC TELEMETRY'
+              )}
             </h1>
             <p style={{ color: isLight ? '#475569' : '#CBD5E1', fontSize: 13, margin: '6px 0 0', fontFamily: 'var(--font-mono)' }}>
-              Synchronized 9-Tier Analytics: PSNM & Mawson (NM, Bare, Leader) · CRaTER Lunar Dose · ACE IMF (Bt, Bz, Bx-By) · SW Speed · Protons · X-Ray
+              {isThai
+                ? 'การวิเคราะห์ 9 ระดับประสานเวลา: PSNM & Mawson · ปริมาณรังสีดวงจันทร์ CRaTER · สนามแม่เหล็ก ACE · ลมสุริยะ · โปรตอน · รังสีเอกซ์'
+                : 'Synchronized 9-Tier Analytics: PSNM & Mawson (NM, Bare, Leader) · CRaTER Lunar Dose · ACE IMF (Bt, Bz, Bx-By) · SW Speed · Protons · X-Ray'}
             </p>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             {panLoading && (
               <span style={{ fontSize: 14, color: '#818CF8', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-                ◀ LOADING HISTORICAL DATA...
+                {isThai ? '◀ กำลังโหลดข้อมูลย้อนหลัง...' : '◀ LOADING HISTORICAL DATA...'}
               </span>
             )}
 
@@ -1307,12 +1364,14 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
                   fontSize: 13, fontFamily: 'var(--font-mono)', color: pendingP1 ? '#FBBF24' : '#A78BFA',
                   fontWeight: 600, letterSpacing: 0.3,
                 }}>
-                  {pendingP1 ? '● P1 SET — CLICK P2' : '○ CLICK P1 ON ANY CHART'}
+                  {pendingP1
+                    ? (isThai ? '● กำหนดจุด P1 แล้ว — คลิกจุด P2' : '● P1 SET — CLICK P2')
+                    : (isThai ? '○ คลิกจุด P1 บนกราฟใดก็ได้' : '○ CLICK P1 ON ANY CHART')}
                 </span>
               )}
               <button
                 onClick={toggleDrawingMode}
-                title="วาดเส้น trend line: คลิก P1 → คลิก P2"
+                title={isThai ? 'วาดเส้นแนวโน้ม: คลิก P1 → คลิก P2' : 'Draw trend line: Click P1 → Click P2'}
                 style={{
                   padding: '4px 10px',
                   background: drawingMode
@@ -1325,7 +1384,9 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
                   transition: 'all 0.2s', borderRadius: 4,
                 }}
               >
-                {drawingMode ? '╱ DRAWING ON' : '╱ DRAW LINE'}
+                {drawingMode
+                  ? (isThai ? '╱ โหมดวาดเส้น: เปิด' : '╱ DRAWING ON')
+                  : (isThai ? '╱ วาดเส้นแนวโน้ม' : '╱ DRAW LINE')}
               </button>
               {lines.length > 0 && (
                 <button
@@ -1337,7 +1398,7 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
                     cursor: 'pointer', letterSpacing: 0.5, borderRadius: 4,
                   }}
                 >
-                  CLEAR ({lines.length})
+                  {isThai ? `ล้างเส้น (${lines.length})` : `CLEAR (${lines.length})`}
                 </button>
               )}
             </div>
@@ -1361,7 +1422,7 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
               }}
             >
               <RefreshCw size={13} style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }} />
-              {loading ? 'SYNCING...' : 'REFRESH'}
+              {loading ? (isThai ? 'กำลังซิงค์...' : 'SYNCING...') : (isThai ? 'รีเฟรช' : 'REFRESH')}
             </button>
             <StatusBadge status={mawData.length > 0 || magData.length > 0 ? 'normal' : (loading ? 'info' : 'offline')} />
           </div>
@@ -1534,7 +1595,7 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
 
           <button
             onClick={toggleOverviewFs}
-            title={isOverviewFs ? 'Exit Full Screen (ESC)' : 'Full Screen (F11 style)'}
+            title={isOverviewFs ? (isThai ? 'ออกจากโหมดเต็มจอ (ESC)' : 'Exit Full Screen (ESC)') : (isThai ? 'โหมดเต็มจอ' : 'Full Screen (F11 style)')}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -1552,7 +1613,7 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
             }}
           >
             {isOverviewFs ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-            {isOverviewFs ? 'EXIT FULLSCREEN' : 'FULLSCREEN'}
+            {isOverviewFs ? (isThai ? 'ออกจากเต็มจอ' : 'EXIT FULLSCREEN') : (isThai ? 'เต็มจอ' : 'FULLSCREEN')}
           </button>
 
           <ExportChartMenu
@@ -1603,12 +1664,12 @@ export default function CosmicHelioOverview({ activeView = 'cosmic', onViewChang
                 subtitle="Synchronized: PSNM & Mawson NM, Bare, Leader · CRaTER LRO · ACE IMF Bt, Bz, Bx-By · SW Speed · GOES Protons & X-Ray"
                 accentColor="#818CF8"
               >
-                <div style={{ width: '100%', minHeight: 1480, position: 'relative', paddingRight: 6 }}>
+                <div style={{ width: '100%', height: effectiveChartHeight, minHeight: effectiveChartHeight, position: 'relative', paddingRight: 6 }}>
                   <ReactECharts
                     key={`fs-${nmMode}`}
                     ref={chartRef}
                     option={option}
-                    style={{ height: 1480, width: '100%' }}
+                    style={{ height: effectiveChartHeight, width: '100%' }}
                     notMerge={true}
                     lazyUpdate={false}
                     onChartReady={onChartReady}

@@ -5,6 +5,7 @@ import Card from '../../components/ui/Card';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import { loadSuviLoop, loadLascoLoop } from '../../services/goesService';
 import SuviFullscreenModal from '../../components/goes/SuviFullscreenModal';
+import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../context/ThemeContext';
 
 interface SdoWavelength {
@@ -209,6 +210,8 @@ const LASCO_MODES: LascoWavelength[] = [
 ];
 
 export default function GoesSuvi() {
+  const { t, i18n } = useTranslation();
+  const isThai = i18n.language.startsWith('th');
   const { theme } = useTheme();
   const isLight = theme === 'light';
   const [source, setSource] = useState<'sdo' | 'suvi' | 'lasco'>('sdo'); // Default to NASA SDO
@@ -337,7 +340,11 @@ export default function GoesSuvi() {
             margin: 0,
             letterSpacing: -0.5
           }}>
-            {source === 'sdo' ? 'NASA / SDO IMAGERY' : source === 'suvi' ? 'GOES / SUVI IMAGERY' : 'SOHO / LASCO CORONAGRAPH'}
+            {source === 'sdo'
+              ? (isThai ? 'ภาพถ่ายจากหอดูดาวสุริยะ NASA / SDO' : 'NASA / SDO IMAGERY')
+              : source === 'suvi'
+                ? (isThai ? 'ภาพถ่ายจากกล้อง GOES / SUVI' : 'GOES / SUVI IMAGERY')
+                : (isThai ? 'กล้องโทรทรรศน์โคโรนากราฟ SOHO / LASCO' : 'SOHO / LASCO CORONAGRAPH')}
           </h1>
           <p style={{
             color: isLight ? '#475569' : '#CBD5E1',
@@ -346,10 +353,10 @@ export default function GoesSuvi() {
             fontFamily: 'var(--font-mono)'
           }}>
             {source === 'sdo'
-              ? 'Solar Dynamics Observatory · High Definition Real-time Solar Corona Videos'
+              ? (isThai ? 'Solar Dynamics Observatory · วิดีโอโคโรนาดวงอาทิตย์ความละเอียดสูงแบบเรียลไทม์' : 'Solar Dynamics Observatory · High Definition Real-time Solar Corona Videos')
               : source === 'suvi'
-                ? 'Solar Ultraviolet Imager · Extreme Ultraviolet Solar Corona Observations'
-                : 'Large Angle and Spectrometric Coronagraph · Real-time Solar Corona & CME Observations'}
+                ? (isThai ? 'Solar Ultraviolet Imager · การสังเกตการณ์โคโรนาดวงอาทิตย์ย่านอัลตราไวโอเลตยิ่งยวด' : 'Solar Ultraviolet Imager · Extreme Ultraviolet Solar Corona Observations')
+                : (isThai ? 'Large Angle and Spectrometric Coronagraph · การตรวจจับโคโรนาและมวลโคโรนาปะทุ (CME) แบบเรียลไทม์' : 'Large Angle and Spectrometric Coronagraph · Real-time Solar Corona & CME Observations')}
           </p>
         </div>
 
@@ -412,7 +419,7 @@ export default function GoesSuvi() {
             </button>
           </div>
 
-          <StatusBadge status="normal" label="Live Stream" />
+          <StatusBadge status="normal" label={isThai ? 'สัญญาณสด' : 'Live Stream'} />
           
           {/* Fullscreen Multi-View Button */}
           <button
@@ -444,7 +451,7 @@ export default function GoesSuvi() {
             }}
           >
             <Maximize2 size={13} />
-            FULLSCREEN MULTI-VIEW
+            {isThai ? 'เต็มจอหลายมุมมอง' : 'FULLSCREEN MULTI-VIEW'}
           </button>
 
           <button
@@ -471,7 +478,7 @@ export default function GoesSuvi() {
             onMouseLeave={(e) => (e.currentTarget.style.background = isLight ? '#FFFFFF' : 'rgba(255,255,255,0.03)')}
           >
             <RefreshCw size={13} style={{ animation: refreshing ? 'spin 0.8s linear infinite' : 'none' }} />
-            {refreshing ? 'Refreshing...' : '↺ Refresh'}
+            {refreshing ? (isThai ? 'กำลังรีเฟรช...' : 'Refreshing...') : (isThai ? '↺ รีเฟรช' : '↺ Refresh')}
           </button>
         </div>
       </div>
@@ -501,7 +508,11 @@ export default function GoesSuvi() {
               textTransform: 'uppercase',
               fontWeight: 'bold'
             }}>
-              {source === 'sdo' ? 'THE SUN (SDO / EUV & HMI)' : source === 'suvi' ? 'THE SUN (GOES-R SUVI)' : 'CORONAGRAPH & CME (SOHO / LASCO)'}
+              {source === 'sdo'
+                ? (isThai ? 'ดวงอาทิตย์ (SDO / EUV & HMI)' : 'THE SUN (SDO / EUV & HMI)')
+                : source === 'suvi'
+                  ? (isThai ? 'ดวงอาทิตย์ (GOES-R SUVI)' : 'THE SUN (GOES-R SUVI)')
+                  : (isThai ? 'โคโรนากราฟและ CME (SOHO / LASCO)' : 'CORONAGRAPH & CME (SOHO / LASCO)')}
             </span>
 
             {/* Scrollable wavelength/channel tabs + LASCO Mode Switch */}
@@ -768,7 +779,7 @@ export default function GoesSuvi() {
                     {playingLoop ? <Pause size={12} /> : <Play size={12} />}
                   </button>
                   <span style={{ fontSize: 13, fontFamily: 'var(--font-mono)', color: isLight ? '#475569' : '#606075' }}>
-                    Frame {currentFrame + 1} / {loopFrames.length}
+                    {isThai ? 'เฟรม' : 'Frame'} {currentFrame + 1} / {loopFrames.length}
                   </span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -788,9 +799,9 @@ export default function GoesSuvi() {
                       padding: '3px 6px', fontSize: 13, fontFamily: 'var(--font-mono)'
                     }}
                   >
-                    <option value={15}>15F Loop (Fast)</option>
-                    <option value={20}>20F Loop</option>
-                    <option value={40}>40F Loop</option>
+                    <option value={15}>{isThai ? 'ลูป 15 เฟรม (เร็ว)' : '15F Loop (Fast)'}</option>
+                    <option value={20}>{isThai ? 'ลูป 20 เฟรม' : '20F Loop'}</option>
+                    <option value={40}>{isThai ? 'ลูป 40 เฟรม' : '40F Loop'}</option>
                   </select>
                 </div>
               </div>
@@ -805,7 +816,9 @@ export default function GoesSuvi() {
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
                 <span style={{ fontSize: 13, fontWeight: 'bold', color: activeWl.color }}>{activeWl.name} - {activeWl.colorName}</span>
                 <span style={{ fontSize: 13, fontFamily: 'var(--font-mono)', color: isLight ? '#64748B' : '#606075' }}>
-                  {source === 'lasco' ? `ระยะขอบเขต: ${(activeWl as LascoWavelength).fov}` : `อุณหภูมิคัดแยก: ${activeWl.temp}`}
+                  {source === 'lasco'
+                    ? (isThai ? `ระยะขอบเขต: ${(activeWl as LascoWavelength).fov}` : `FOV: ${(activeWl as LascoWavelength).fov}`)
+                    : (isThai ? `อุณหภูมิคัดแยก: ${activeWl.temp}` : `Target Temp: ${activeWl.temp}`)}
                 </span>
               </div>
               <p style={{ color: isLight ? '#334155' : '#888898', fontSize: 13, margin: 0, lineHeight: 1.6 }}>{activeWl.desc}</p>
@@ -817,9 +830,12 @@ export default function GoesSuvi() {
         <div style={{ flex: '2 1 360px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
 
           {/* Static Reference Card - disable redundant card-level fs button */}
-          {/* Static Reference Card - disable redundant card-level fs button */}
           <Card
-            title={source === 'lasco' ? '📷 SOHO HIGH-RES REFERENCE' : '📷 PHOTO REFERENCE'}
+            title={
+              source === 'lasco'
+                ? (isThai ? '📷 ภาพอ้างอิงความละเอียดสูง SOHO' : '📷 SOHO HIGH-RES REFERENCE')
+                : (isThai ? '📷 ภาพถ่ายอ้างอิง' : '📷 PHOTO REFERENCE')
+            }
             allowFullscreen={false}
             style={{
               background: isLight ? '#FFFFFF' : undefined,
@@ -856,7 +872,7 @@ export default function GoesSuvi() {
                 fontSize: 12, fontFamily: 'var(--font-mono)', color: '#a0a0b8',
                 border: '1px solid rgba(255,255,255,0.08)'
               }}>
-                📷 HIGH-RES REFERENCE IMAGE
+                {isThai ? '📷 ภาพอ้างอิงความละเอียดสูง' : '📷 HIGH-RES REFERENCE IMAGE'}
               </div>
 
               <button
@@ -878,7 +894,13 @@ export default function GoesSuvi() {
 
           {/* Info Card */}
           <Card
-            title={source === 'sdo' ? '☀️ NASA SDO MISSION INFO' : source === 'suvi' ? '🛰️ GOES SUVI MISSION INFO' : '🛰️ SOHO LASCO MISSION INFO'}
+            title={
+              source === 'sdo'
+                ? (isThai ? '☀️ ข้อมูลภารกิจ NASA SDO' : '☀️ NASA SDO MISSION INFO')
+                : source === 'suvi'
+                  ? (isThai ? '🛰️ ข้อมูลภารกิจ GOES SUVI' : '🛰️ GOES SUVI MISSION INFO')
+                  : (isThai ? '🛰️ ข้อมูลภารกิจ SOHO LASCO' : '🛰️ SOHO LASCO MISSION INFO')
+            }
             style={{
               background: isLight ? '#FFFFFF' : undefined,
               boxShadow: isLight ? '0 4px 20px rgba(0,0,0,0.06)' : undefined,
@@ -887,24 +909,42 @@ export default function GoesSuvi() {
           >
             <p style={{ color: isLight ? '#334155' : '#888898', fontSize: 13, lineHeight: 1.6, margin: '0 0 12px 0', textAlign: 'justify' }}>
               {source === 'sdo'
-                ? 'กล้องถ่ายภาพสุริยะ AIA (Atmospheric Imaging Assembly) บนดาวเทียม SDO ของ NASA จะถ่ายภาพสภาพความเคลื่อนไหวของดวงอาทิตย์ในย่านคลื่นอัลตราไวโอเลตยิ่งยวด (EUV) ทุก ๆ 12 วินาที ครอบคลุม 10 ย่านแสง ช่วยให้สามารถจำแนกสภาวะพลาสม่าตั้งแต่ชั้นนอกไปจนถึงสนามแม่เหล็กดวงอาทิตย์ได้อย่างละเอียดสูงสุด'
+                ? (isThai
+                    ? 'กล้องถ่ายภาพสุริยะ AIA (Atmospheric Imaging Assembly) บนดาวเทียม SDO ของ NASA จะถ่ายภาพสภาพความเคลื่อนไหวของดวงอาทิตย์ในย่านคลื่นอัลตราไวโอเลตยิ่งยวด (EUV) ทุก ๆ 12 วินาที ครอบคลุม 10 ย่านแสง ช่วยให้สามารถจำแนกสภาวะพลาสม่าตั้งแต่ชั้นนอกไปจนถึงสนามแม่เหล็กดวงอาทิตย์ได้อย่างละเอียดสูงสุด'
+                    : 'The Atmospheric Imaging Assembly (AIA) on NASA\'s SDO captures high-definition observations of the solar atmosphere in 10 extreme ultraviolet (EUV) channels every 12 seconds, revealing corona dynamics, magnetic loops, and solar flares.')
                 : source === 'suvi'
-                  ? 'เครื่องมือ SUVI (Solar Ultraviolet Imager) ติดตั้งบนดาวเทียมอุตุนิยมวิทยา GOES-R ตระกูลค้างฟ้า ทำหน้าที่สแกนดวงอาทิตย์ใน 6 ย่านคลื่นรังสีอัลตราไวโอเลต เพื่อเฝ้าระวังภัยพิบัติสภาพอวกาศ เช่น การระเบิดปะทุจ้า (Solar Flares), รูโหว่โคโรนา (Coronal Holes), และมวลโคโรนาปะทุ (CMEs) ก่อนจะส่งผลกระทบถึงระบบการสื่อสารและโครงข่ายไฟฟ้าบนโลก'
-                  : 'กล้องโทรทรรศน์โคโรนากราฟ LASCO (Large Angle and Spectrometric Coronagraph) บนดาวเทียม SOHO ซึ่งเป็นภารกิจร่วมระหว่าง ESA และ NASA ประจำการอยู่ที่จุดสมดุลแรงโน้มถ่วง Sun-Earth L1 Lagrange Point ห่างจากโลก 1.5 ล้านกิโลเมตร ใช้แผ่นจานบดบังแสงจ้าจากผิวดวงอาทิตย์ (Occulting Disk) เพื่อตรวจจับการระเบิดพ่นมวลโคโรนา (CMEs) และลมสุริยะที่กำลังมุ่งหน้ามายังโลกแบบเรียลไทม์'}
+                  ? (isThai
+                      ? 'เครื่องมือ SUVI (Solar Ultraviolet Imager) ติดตั้งบนดาวเทียมอุตุนิยมวิทยา GOES-R ตระกูลค้างฟ้า ทำหน้าที่สแกนดวงอาทิตย์ใน 6 ย่านคลื่นรังสีอัลตราไวโอเลต เพื่อเฝ้าระวังภัยพิบัติสภาพอวกาศ เช่น การระเบิดปะทุจ้า (Solar Flares), รูโหว่โคโรนา (Coronal Holes), และมวลโคโรนาปะทุ (CMEs) ก่อนจะส่งผลกระทบถึงระบบการสื่อสารและโครงข่ายไฟฟ้าบนโลก'
+                      : 'The Solar Ultraviolet Imager (SUVI) onboard the GOES-R series monitors the solar disk in 6 extreme ultraviolet wavelength channels, tracking solar flares, coronal holes, and coronal mass ejections (CMEs).')
+                  : (isThai
+                      ? 'กล้องโทรทรรศน์โคโรนากราฟ LASCO (Large Angle and Spectrometric Coronagraph) บนดาวเทียม SOHO ซึ่งเป็นภารกิจร่วมระหว่าง ESA และ NASA ประจำการอยู่ที่จุดสมดุลแรงโน้มถ่วง Sun-Earth L1 Lagrange Point ห่างจากโลก 1.5 ล้านกิโลเมตร ใช้แผ่นจานบดบังแสงจ้าจากผิวดวงอาทิตย์ (Occulting Disk) เพื่อตรวจจับการระเบิดพ่นมวลโคโรนา (CMEs) และลมสุริยะที่กำลังมุ่งหน้ามายังโลกแบบเรียลไทม์'
+                      : 'The Large Angle and Spectrometric Coronagraph (LASCO) on ESA/NASA\'s SOHO spacecraft at the Sun-Earth L1 Lagrange point uses occulting disks to block direct sunlight and image the solar corona, detecting coronal mass ejections (CMEs).')}
             </p>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, color: isLight ? '#475569' : '#A0A0B0', fontFamily: 'var(--font-mono)' }}>
               <tbody>
                 <tr style={{ borderBottom: isLight ? '1px solid rgba(0,0,0,0.06)' : '1px solid rgba(255,255,255,0.05)' }}>
-                  <td style={{ padding: '6px 0', color: isLight ? '#64748B' : '#606075', fontWeight: 600 }}>OPERATOR</td>
+                  <td style={{ padding: '6px 0', color: isLight ? '#64748B' : '#606075', fontWeight: 600 }}>{isThai ? 'หน่วยงานผู้ดูแล' : 'OPERATOR'}</td>
                   <td style={{ padding: '6px 0', color: isLight ? '#0C1E35' : '#FFF', fontWeight: 600 }}>{source === 'sdo' ? 'NASA / GSFC' : source === 'suvi' ? 'NOAA / SWPC' : 'ESA / NASA'}</td>
                 </tr>
                 <tr style={{ borderBottom: isLight ? '1px solid rgba(0,0,0,0.06)' : '1px solid rgba(255,255,255,0.05)' }}>
-                  <td style={{ padding: '6px 0', color: isLight ? '#64748B' : '#606075', fontWeight: 600 }}>ORBIT TYPE</td>
-                  <td style={{ padding: '6px 0', color: isLight ? '#0C1E35' : '#FFF' }}>{source === 'sdo' ? 'Geosynchronous' : source === 'suvi' ? 'Geostationary' : 'Halo Orbit (Lagrange L1)'}</td>
+                  <td style={{ padding: '6px 0', color: isLight ? '#64748B' : '#606075', fontWeight: 600 }}>{isThai ? 'ประเภทวงโคจร' : 'ORBIT TYPE'}</td>
+                  <td style={{ padding: '6px 0', color: isLight ? '#0C1E35' : '#FFF' }}>
+                    {source === 'sdo'
+                      ? (isThai ? 'วงโคจรประจำที่ (Geosynchronous)' : 'Geosynchronous')
+                      : source === 'suvi'
+                        ? (isThai ? 'วงโคจรค้างฟ้า (Geostationary GEO)' : 'Geostationary (GEO)')
+                        : (isThai ? 'วงโคจรฮาโล (จุดลากร็องจ์ L1)' : 'Halo Orbit (Lagrange L1)')}
+                  </td>
                 </tr>
                 <tr>
-                  <td style={{ padding: '6px 0', color: isLight ? '#64748B' : '#606075', fontWeight: 600 }}>UPDATE RATE</td>
-                  <td style={{ padding: '6px 0', color: isLight ? '#0C1E35' : '#FFF' }}>{source === 'sdo' ? '12 Seconds (Movies hourly)' : source === 'suvi' ? '1 Minute' : '~12 - 30 Minutes'}</td>
+                  <td style={{ padding: '6px 0', color: isLight ? '#64748B' : '#606075', fontWeight: 600 }}>{isThai ? 'ความถี่อัปเดต' : 'UPDATE RATE'}</td>
+                  <td style={{ padding: '6px 0', color: isLight ? '#0C1E35' : '#FFF' }}>
+                    {source === 'sdo'
+                      ? (isThai ? 'ทุก 12 วินาที (วิดีโอรายชั่วโมง)' : '12 Seconds (Movies hourly)')
+                      : source === 'suvi'
+                        ? (isThai ? 'ทุก 1 นาที' : '1 Minute')
+                        : (isThai ? 'ประมาณ 12 - 30 นาที' : '~12 - 30 Minutes')}
+                  </td>
                 </tr>
               </tbody>
             </table>

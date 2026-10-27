@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { getNews } from '../services/newsService'
 import OrbitBackground from '../components/space/OrbitBackground'
 
 export default function News() {
+  const { i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const [newsList, setNewsList] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -30,7 +33,7 @@ export default function News() {
   const formatDate = (dateString) => {
     if (!dateString) return ''
     const date = new Date(dateString)
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(isThai ? 'th-TH' : 'en-US', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -67,25 +70,25 @@ export default function News() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '32px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '16px' }}>
           <span style={{ width: '10px', height: '10px', background: '#3498DB', borderRadius: '50%', boxShadow: '0 0 10px #3498DB' }}></span>
           <h1 style={{ margin: 0, fontSize: '32px', fontWeight: '700', letterSpacing: '2px', fontFamily: 'var(--font-mono)', textTransform: 'uppercase', color: '#ffffff' }}>
-            NEWS SPACE WEATHER
+            {isThai ? 'ข่าวสารสภาพอวกาศ' : 'NEWS SPACE WEATHER'}
           </h1>
         </div>
 
         {loading && (
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '200px', fontFamily: 'var(--font-mono)', color: 'rgba(255,255,255,0.5)', fontSize: '14px', letterSpacing: '1px' }}>
-            // ESTABLISHING CONNECTION... FETCHING NEWS DATA...
+            {isThai ? '// กำลังเชื่อมต่อระบบ... กำลังดึงข้อมูลข่าวสาร...' : '// ESTABLISHING CONNECTION... FETCHING NEWS DATA...'}
           </div>
         )}
 
         {error && (
           <div style={{ padding: '20px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', color: '#EF4444', fontFamily: 'var(--font-mono)', fontSize: '13px', marginBottom: '24px' }}>
-            SYSTEM ERROR: {error}
+            {isThai ? `ข้อผิดพลาดระบบ: ${error}` : `SYSTEM ERROR: ${error}`}
           </div>
         )}
 
         {!loading && !error && newsList.length === 0 && (
           <div style={{ padding: '60px 40px', background: 'rgba(255,255,255,0.02)', border: '1px dashed rgba(255,255,255,0.1)', borderRadius: '12px', textAlign: 'center', color: 'rgba(255,255,255,0.4)', fontFamily: 'var(--font-mono)', fontSize: '13px' }}>
-            // NO ACTIVE COSMIC REPORTS AVAILABLE IN THE DATABASE
+            {isThai ? '// ไม่พบบทความหรือรายงานสภาพอวกาศในฐานข้อมูล' : '// NO ACTIVE COSMIC REPORTS AVAILABLE IN THE DATABASE'}
           </div>
         )}
 
@@ -135,7 +138,7 @@ export default function News() {
                   {/* Meta tag */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '16px', fontFamily: 'var(--font-mono)', fontSize: '14px', color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                      <span>By {news.author || 'Admin'}</span>
+                      <span>{isThai ? 'โดย ' : 'By '}{news.author || 'Admin'}</span>
                       <span style={{ width: '4px', height: '4px', background: 'rgba(255,255,255,0.2)', borderRadius: '50%' }}></span>
                       <span>{formatDate(news.published_at)}</span>
                     </div>
@@ -172,7 +175,7 @@ export default function News() {
                       alignItems: 'center',
                       gap: '4px'
                     }}>
-                      Read Full Story ›
+                      {isThai ? 'อ่านบทความฉบับเต็ม ›' : 'Read Full Story ›'}
                     </span>
                   </div>
                 </div>

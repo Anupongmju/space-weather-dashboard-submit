@@ -125,6 +125,16 @@ export function combineMarkLines(
   }
 }
 
+export function parseUtcTimestamp(raw: any): number {
+  if (typeof raw === 'number') return raw
+  if (!raw) return NaN
+  let s = String(raw).trim()
+  if (!s.endsWith('Z') && !/[+-]\d{2}:?\d{2}$/.test(s)) {
+    s = s.replace(' ', 'T') + 'Z'
+  }
+  return new Date(s).getTime()
+}
+
 /**
  * Extracts min and max timestamps from a dataset.
  */
@@ -135,7 +145,7 @@ export function getTimeDomain(data: any[], timeKey = 'time_tag') {
   for (let i = 0; i < data.length; i++) {
     const raw = Array.isArray(data[i]) ? data[i][0] : data[i][timeKey]
     if (raw) {
-      const t = typeof raw === 'number' ? raw : new Date(raw).getTime()
+      const t = typeof raw === 'number' ? raw : parseUtcTimestamp(raw)
       if (!isNaN(t)) {
         if (t < min) min = t
         if (t > max) max = t
@@ -147,3 +157,77 @@ export function getTimeDomain(data: any[], timeKey = 'time_tag') {
     maxTs: max !== -Infinity ? max : undefined,
   }
 }
+
+/**
+ * Cleans unphysical sensor dropouts from GOES Integral Proton series (specifically >=1 MeV).
+ * In raw NOAA GOES-18 SGPS data, whenever the 1-2 MeV differential packet drops out,
+ * the integral formula defaults to P > 5 MeV, causing P > 1 MeV to plunge down
+ * from high event flux (>50-2000 pfu) to quiet background (~0.3 pfu).
+ * This function detects those dropouts and interpolates them cleanly.
+ */
+export function cleanProtonDropouts(sortedPivotedRows: any[]): any[] {
+  if (!Array.isArray(sortedPivotedRows) || sortedPivotedRows.length < 3) {
+    return sortedPivotedRows
+  }
+
+  const p1Key = '>=1 MeV'
+  const p5Key = '>=5 MeV'
+
+  const hasP1 = sortedPivotedRows.some(r => r && r[p1Key] != null)
+  if (!hasP1) return sortedPivotedRows
+
+  const n = sortedPivotedRows.length
+  const isDropout = new Array(n).fill(false)
+
+  for (let i = 0; i < n; i++) {
+    const r = sortedPivotedRows[i]
+    if (!r) continue
+    const p1 = r[p1Key]
+    const p5 = r[p5Key]
+    if (p1 == null || isNaN(p1) || p1 <= 0) continue
+
+    // 1. Signature: P1 collapsed to P5 (within tiny tolerance)
+    if (p5 != null && Math.abs(p1 - p5) < 0.005) {
+      isDropout[i] = true
+      continue
+    }
+
+    // 2. Deep plunge: P1 drops to background (< 20) during high-flux event
+    let localHigh = 0
+    for (let k = Math.max(0, i - 4); k <= Math.min(n - 1, i + 4); k++) {
+      if (k !== i && sortedPivotedRows[k] && sortedPivotedRows[k][p1Key] != null) {
+        localHigh = Math.max(localHigh, sortedPivotedRows[k][p1Key])
+      }
+    }
+    if (localHigh > 35 && p1 < 20 && p1 <= localHigh * 0.15) {
+      isDropout[i] = true
+    }
+  }
+
+  let i = 0
+  while (i < n) {
+    if (isDropout[i]) {
+      const startIdx = i - 1
+      while (i < n && isDropout[i]) {
+        i++
+      }
+      const endIdx = i
+
+      const prevVal = startIdx >= 0 ? sortedPivotedRows[startIdx][p1Key] : (endIdx < n ? sortedPivotedRows[endIdx][p1Key] : null)
+      const nextVal = endIdx < n ? sortedPivotedRows[endIdx][p1Key] : prevVal
+
+      if (prevVal != null && nextVal != null) {
+        const steps = endIdx - startIdx
+        for (let k = startIdx + 1; k < endIdx; k++) {
+          const alpha = (k - startIdx) / steps
+          sortedPivotedRows[k][p1Key] = +(prevVal + alpha * (nextVal - prevVal)).toFixed(3)
+        }
+      }
+    } else {
+      i++
+    }
+  }
+
+  return sortedPivotedRows
+}
+

@@ -20,11 +20,24 @@ export const loadXray = (limit = 1440, startDate?: string, endDate?: string): Pr
   return fetch(url).then(safeJson)
 }
 
-export const loadProton = (limit = 1440, startDate?: string, endDate?: string): Promise<any[]> => {
-  const url = (startDate && endDate)
-    ? `${BASE}/proton?start_date=${encodeURIComponent(startDate)}&end_date=${encodeURIComponent(endDate)}`
-    : `${BASE}/proton?limit=${limit}`
-  return fetch(url).then(safeJson)
+export const loadProton = (
+  limit = 1440,
+  startDate?: string,
+  endDate?: string,
+  fluxType?: string,
+  telescope?: string
+): Promise<any[]> => {
+  const params = new URLSearchParams()
+  if (startDate && endDate) {
+    params.set('start_date', startDate)
+    params.set('end_date', endDate)
+  } else {
+    params.set('limit', String(limit))
+  }
+  if (fluxType) params.set('flux_type', fluxType)
+  if (telescope) params.set('telescope', telescope)
+
+  return fetch(`${BASE}/proton?${params.toString()}`).then(safeJson)
 }
 
 export const loadElectron = (limit = 1440, startDate?: string, endDate?: string): Promise<any[]> => {

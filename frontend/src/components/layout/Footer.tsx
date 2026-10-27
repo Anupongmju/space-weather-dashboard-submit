@@ -1,8 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../context/ThemeContext';
 
 export default function Footer() {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const isLight = theme === 'light';
 
@@ -36,17 +38,17 @@ export default function Footer() {
         {/* Column 1 */}
         <div>
           <h3 style={{ color: headingColor, fontSize: '13px', fontWeight: 'bold', marginBottom: '8px' }}>
-            About Space Weather Hub
+            {t('footer.about_title')}
           </h3>
           <p style={{ lineHeight: '1.5', color: mutedTextColor, textAlign: 'justify', margin: 0, fontSize: '11.5px' }}>
-            Space Weather Hub is a comprehensive dashboard providing near real-time data about Astronomy, Space Weather, aurora, and related subjects. Our mission is to promote scientific awareness of space environment events onto the worldwide web.
+            {t('footer.about_desc')}
           </p>
         </div>
 
         {/* Column 2 */}
         <div>
           <h3 style={{ color: headingColor, fontSize: '13px', fontWeight: 'bold', marginBottom: '8px' }}>
-            Our Data Sources
+            {t('footer.sources_title')}
           </h3>
           <ul style={{ listStyleType: 'disc', paddingLeft: '18px', color: mutedTextColor, lineHeight: '1.6', margin: 0, fontSize: '11.5px' }}>
             <li>
@@ -127,7 +129,7 @@ export default function Footer() {
               e.currentTarget.style.borderColor = isLight ? 'rgba(26, 109, 181, 0.25)' : 'rgba(255,255,255,0.2)';
             }}
           >
-            More info...
+            {t('footer.more_info')}
           </Link>
         </div>
       </div>
@@ -144,7 +146,7 @@ export default function Footer() {
         gap: '4px'
       }}>
         <div>
-          <span style={{ color: headingColor }}>Copyright © 2024-2026 Space Weather Hub</span> · All rights reserved
+          <span style={{ color: headingColor }}>Copyright © 2024-2026 Space Weather Hub</span> · {t('footer.copyright')}
         </div>
         <div>
           <Link
@@ -153,7 +155,7 @@ export default function Footer() {
             onMouseEnter={e => e.currentTarget.style.textDecoration = 'underline'}
             onMouseLeave={e => e.currentTarget.style.textDecoration = 'none'}
           >
-            Disclaimer
+            {t('footer.disclaimer')}
           </Link>
           <span style={{ margin: '0 8px' }}>-</span>
           <Link
@@ -162,7 +164,7 @@ export default function Footer() {
             onMouseEnter={e => e.currentTarget.style.textDecoration = 'underline'}
             onMouseLeave={e => e.currentTarget.style.textDecoration = 'none'}
           >
-            Privacy Policy
+            {t('footer.privacy')}
           </Link>
         </div>
       </div>

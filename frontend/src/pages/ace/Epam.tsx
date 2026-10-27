@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import ReactECharts from 'echarts-for-react'
 import { fetchAndSaveEpam, loadEpam } from '../../services/aceService'
 import { loadSolar1 } from '../../services/radiationService'
@@ -16,6 +17,8 @@ import { createTimeAxisLabel, getMidnightTimestamps, getMidnightDividerMarkLines
 import { useTheme } from '../../context/ThemeContext'
 
 export default function Epam() {
+  const { t, i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const { theme } = useTheme()
   const isLight = theme === 'light'
 
@@ -457,7 +460,7 @@ export default function Epam() {
             margin: 0,
             letterSpacing: -0.5
           }}>
-            ENERGETIC PARTICLES (EPAM / STIS)
+            {isThai ? 'อนุภาคพลังงานสูง (EPAM / STIS)' : 'ENERGETIC PARTICLES (EPAM / STIS)'}
           </h1>
           <p style={{
             color: isLight ? '#475569' : '#CBD5E1',
@@ -465,13 +468,15 @@ export default function Epam() {
             margin: '6px 0 0',
             fontFamily: 'var(--font-mono)'
           }}>
-            Suprathermal &amp; Energetic Particle Spectrometer · ACE EPAM &amp; SOLAR-1 STIS (L1 Orbit)
+            {isThai
+              ? 'สเปกโตรมิเตอร์อนุภาคพลังงานเหนือความร้อน & อนุภาคพลังงานสูง · ACE EPAM และ SOLAR-1 STIS (วงโคจร L1)'
+              : 'Suprathermal & Energetic Particle Spectrometer · ACE EPAM & SOLAR-1 STIS (L1 Orbit)'}
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           {panLoading && (
             <span style={{ fontSize: 14, color: isLight ? '#9333EA' : '#C084FC', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-              ◀ LOADING HISTORICAL DATA...
+              {isThai ? '◀ กำลังโหลดข้อมูลย้อนหลัง...' : '◀ LOADING HISTORICAL DATA...'}
             </span>
           )}
           <StatusBadge status={data.length ? 'normal' : 'offline'} />
@@ -484,7 +489,7 @@ export default function Epam() {
               cursor: fetching ? 'not-allowed' : 'pointer', opacity: fetching ? 0.6 : 1
             }}
           >
-            {fetching ? 'FETCHING...' : 'REFRESH'}
+            {fetching ? (isThai ? 'กำลังดึง...' : 'FETCHING...') : (isThai ? 'รีเฟรช' : 'REFRESH')}
           </button>
 
         </div>
@@ -529,7 +534,7 @@ export default function Epam() {
                 transition: 'all 0.15s'
               }}
             >
-              {s === 'SOLAR1' ? 'SOLAR-1 (STIS)' : s === 'BOTH' ? 'BOTH (ACE + SOLAR-1)' : 'ACE'}
+              {s === 'SOLAR1' ? 'SOLAR-1 (STIS)' : s === 'BOTH' ? (isThai ? 'ทั้งคู่ (ACE + SOLAR-1)' : 'BOTH (ACE + SOLAR-1)') : 'ACE'}
             </button>
           ))}
         </div>
@@ -547,7 +552,7 @@ export default function Epam() {
       {/* Combined Multi-Grid Chart Block */}
       {loading ? <LoadingSpinner /> : (
         <Card
-          title="EPAM CHARGED PARTICLES FLUX (REAL-TIME)"
+          title={isThai ? "ฟลักซ์อนุภาคมีประจุ EPAM (เรียลไทม์)" : "EPAM CHARGED PARTICLES FLUX (REAL-TIME)"}
           style={{
             marginBottom: 20,
             background: isLight ? '#FFFFFF' : undefined,
@@ -558,7 +563,7 @@ export default function Epam() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               {panLoading && (
                 <span style={{ fontSize: 13, color: isLight ? '#9333EA' : '#C084FC', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-                  ◀ LOADING HISTORICAL DATA...
+                  {isThai ? '◀ กำลังโหลดข้อมูลย้อนหลัง...' : '◀ LOADING HISTORICAL DATA...'}
                 </span>
               )}
               <ExportChartMenu
@@ -597,10 +602,10 @@ export default function Epam() {
         onTabChange={setActiveTab}
         accentColor={isLight ? '#7C3AED' : '#C084FC'}
         tabs={[
-          { id: 'usage', label: '01. USAGE (การใช้งาน)' },
-          { id: 'impacts', label: '02. IMPACTS (ผลกระทบ)' },
-          { id: 'details', label: '03. DETAILS (ข้อมูลอุปกรณ์)' },
-          { id: 'credits', label: '04. DATA SOURCE & CREDITS (แหล่งข้อมูล)' }
+          { id: 'usage', label: t('guide_tabs.usage') },
+          { id: 'impacts', label: t('guide_tabs.impacts') },
+          { id: 'details', label: t('guide_tabs.details') },
+          { id: 'credits', label: t('guide_tabs.credits') }
         ]}
       >
         {activeTab === 'usage' && (

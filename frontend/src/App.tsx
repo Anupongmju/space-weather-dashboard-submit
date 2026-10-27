@@ -45,6 +45,9 @@ const NewsAdmin = lazy(() => import('./pages/NewsAdmin'))
 const About = lazy(() => import('./pages/About'))
 const Help = lazy(() => import('./pages/Help'))
 const CustomStudio = lazy(() => import('./pages/studio/CustomStudio'))
+const SolarEvent = lazy(() => import('./pages/events/SolarEvent'))
+const SolarEventRealtime = lazy(() => import('./pages/events/SolarEventRealtime'))
+
 
 import './App.css'
 import OrbitBackground from './components/space/OrbitBackground'
@@ -103,6 +106,8 @@ export default function App() {
               <Route path="/goes" element={<GoesIndex />} />
               <Route path="/goes/xray" element={<XrayFlux />} />
               <Route path="/goes/proton" element={<ProtonFlux />} />
+              <Route path="/goes/proton-east-west" element={<ProtonFlux defaultMode="eastWest" />} />
+              <Route path="/goes/event-east-west" element={<ProtonFlux defaultMode="eastWest" />} />
               <Route path="/goes/electron" element={<ElectronFlux />} />
               <Route path="/goes/mag" element={<MagneticField />} />
               <Route path="/goes/wind" element={<SolarWind />} />
@@ -127,6 +132,12 @@ export default function App() {
               <Route path="/lunar" element={<MoonDashboard />} />
               <Route path="/analysis" element={<SpaceWeatherOverview />} />
               <Route path="/analysis/cosmic" element={<Navigate to="/analysis?view=cosmic" replace />} />
+              <Route path="/events/jan-2026" element={<SolarEvent />} />
+              <Route path="/events/realtime" element={<SolarEventRealtime />} />
+              <Route path="/solar-event/realtime" element={<SolarEventRealtime />} />
+              <Route path="/solar-event" element={<SolarEvent />} />
+              <Route path="/events" element={<Navigate to="/solar-event" replace />} />
+
               <Route path="/report" element={<NoaaReport />} />
               <Route path="/news" element={<News />} />
               <Route path="/news/:id" element={<NewsDetail />} />

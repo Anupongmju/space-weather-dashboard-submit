@@ -2,30 +2,7 @@ import threading
 import time
 import httpx
 import os
-from datetime import datetime, timezone, timedelta
-from database import get_conn
-
-def cleanup_old_data():
-    conn = None
-    try:
-        cutoff = (datetime.now(timezone.utc) - timedelta(days=90)).strftime('%Y-%m-%d %H:%M:%SZ')
-        conn = get_conn()
-        cur = conn.cursor()
-        tables = ['ace_swepam','ace_mag','ace_epam','ace_sis',
-                  'goes_xray','goes_proton','goes_electron','goes_mag','goes_wind',
-                  'cosmic_neutron']
-        for table in tables:
-            cur.execute(f"""
-                DELETE FROM {table}
-                WHERE time_tag < %s
-            """, (cutoff,))
-        conn.commit()
-        print("[Scheduler] Cleanup old data complete.")
-    except Exception as e:
-        print(f"[Scheduler] Cleanup Error: {e}")
-    finally:
-        if conn:
-            conn.close()
+from datetime import datetime, timezone
 
 def ping_self():
     url = os.getenv("RENDER_EXTERNAL_URL", "")
@@ -94,9 +71,20 @@ def start_scheduler():
 
             time.sleep(3600)
 
-    # รัน 2 threads พร้อมกัน
+    # ── Startup Job: Check and backfill gaps from shutdown/offline ──────────
+    def startup_gap_check():
+        try:
+            print("[Scheduler] Running startup gap check for ACE & telemetry...")
+            from fetchers.ace_fetcher import backfill_ace_gap
+            backfill_ace_gap(max_days=7, force=True)
+        except Exception as e:
+            print(f"[Scheduler] Startup gap check error: {e}")
+
+    # รัน threads พร้อมกัน
+    t_startup = threading.Thread(target=startup_gap_check, daemon=True)
     t1 = threading.Thread(target=realtime_job, daemon=True)
     t2 = threading.Thread(target=maw_job,      daemon=True)
+    t_startup.start()
     t1.start()
     t2.start()
-    print("[Scheduler] Started — Realtime every 5min + MAW hourly + ENLIL every 6h")
+    print("[Scheduler] Started — Realtime every 5min + MAW hourly + ENLIL every 6h + Startup Gap Fill")

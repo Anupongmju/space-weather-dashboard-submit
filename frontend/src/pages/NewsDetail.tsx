@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { getNewsById } from '../services/newsService'
 import OrbitBackground from '../components/space/OrbitBackground'
 
 export default function NewsDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const [news, setNews] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -28,7 +31,7 @@ export default function NewsDetail() {
   const formatDate = (dateString) => {
     if (!dateString) return ''
     const date = new Date(dateString)
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(isThai ? 'th-TH' : 'en-US', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -149,7 +152,7 @@ export default function NewsDetail() {
           <OrbitBackground />
         </div>
         <div style={{ position: 'relative', zIndex: 1, fontFamily: 'var(--font-mono)', color: 'rgba(255,255,255,0.5)', fontSize: '14px', letterSpacing: '1px' }}>
-          // ESTABLISHING CONNECTION... FETCHING ARTICLE DATA...
+          {isThai ? '// กำลังเชื่อมต่อระบบ... กำลังดึงข้อมูลบทความ...' : '// ESTABLISHING CONNECTION... FETCHING ARTICLE DATA...'}
         </div>
       </div>
     )
@@ -163,10 +166,10 @@ export default function NewsDetail() {
         </div>
         <div style={{ position: 'relative', zIndex: 1, maxWidth: '800px', margin: '40px auto', textAlign: 'center' }}>
           <div style={{ padding: '30px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '12px', color: '#EF4444', fontFamily: 'var(--font-mono)', fontSize: '14px', marginBottom: '24px' }}>
-            COSMIC ERROR: {error || 'Article not found in database archives'}
+            {isThai ? `ข้อผิดพลาด: ${error || 'ไม่พบบทความในคลังข้อมูล'}` : `COSMIC ERROR: ${error || 'Article not found in database archives'}`}
           </div>
           <Link to="/news" style={{ textDecoration: 'none', fontFamily: 'var(--font-mono)', color: '#3498DB', fontSize: '15px', border: '1px solid #3498DB', padding: '10px 20px', borderRadius: '6px' }}>
-            RETURN TO ARCHIVES
+            {isThai ? 'กลับสู่หน้าคลังข่าว' : 'RETURN TO ARCHIVES'}
           </Link>
         </div>
       </div>
@@ -202,7 +205,7 @@ export default function NewsDetail() {
           onMouseEnter={e => e.currentTarget.style.opacity = '0.8'}
           onMouseLeave={e => e.currentTarget.style.opacity = '1'}
         >
-          ‹ BACK TO ARCHIVES
+          {isThai ? '‹ กลับสู่หน้าคลังข่าว' : '‹ BACK TO ARCHIVES'}
         </button>
 
         {/* Article Container (Glass Card Style) */}
@@ -219,7 +222,7 @@ export default function NewsDetail() {
         }}>
           {/* Meta Information */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '16px', fontFamily: 'var(--font-mono)', fontSize: '14px', color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: '1px' }}>
-            <span>By {news.author || 'Admin'}</span>
+            <span>{isThai ? 'โดย ' : 'By '}{news.author || 'Admin'}</span>
             <span style={{ width: '4px', height: '4px', background: 'rgba(255,255,255,0.2)', borderRadius: '50%' }}></span>
             <span>{formatDate(news.published_at)}</span>
           </div>

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { Calendar } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useTheme } from '../../context/ThemeContext'
 import DualMonthDatePicker from './DualMonthDatePicker'
 
@@ -38,6 +39,7 @@ export default function DateRangeToolbar({
   loading = false,
   presets = [1440, 4320, 10080],
 }: DateRangeToolbarProps) {
+  const { t } = useTranslation()
   const { theme } = useTheme()
   const isLight = theme === 'light'
 
@@ -121,7 +123,7 @@ export default function DateRangeToolbar({
           }}
         >
           <Calendar size={14} />
-          CUSTOM
+          {t('toolbar.custom')}
         </button>
       </div>
 

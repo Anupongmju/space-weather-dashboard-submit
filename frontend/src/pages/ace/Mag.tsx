@@ -17,7 +17,8 @@ import { formatUTCTime } from '../../utils/formatters'
 import { createTimeAxisLabel, getMidnightTimestamps, getMidnightDividerMarkLines, combineMarkLines, getTimeDomain } from '../../utils/chartHelpers'
 
 export default function Mag() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const { theme } = useTheme()
   const isLight = theme === 'light'
 
@@ -450,7 +451,7 @@ export default function Mag() {
             margin: 0,
             letterSpacing: -0.5
           }}>
-            INTERPLANETARY MAGNETOMETER (MAG)
+            {isThai ? 'เครื่องวัดสนามแม่เหล็กระหว่างดาวเคราะห์ (MAG)' : 'INTERPLANETARY MAGNETOMETER (MAG)'}
           </h1>
           <p style={{
             color: isLight ? '#475569' : '#CBD5E1',
@@ -458,13 +459,15 @@ export default function Mag() {
             margin: '6px 0 0',
             fontFamily: 'var(--font-mono)'
           }}>
-            Magnetometer Vector Comparison · ACE &amp; SOLAR-1 / SWFO-L1 Observatories (L1 Orbit)
+            {isThai
+              ? 'การเปรียบเทียบเวกเตอร์สนามแม่เหล็ก · หอดูดาว ACE และ SOLAR-1 / SWFO-L1 (วงโคจร L1)'
+              : 'Magnetometer Vector Comparison · ACE & SOLAR-1 / SWFO-L1 Observatories (L1 Orbit)'}
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           {panLoading && (
             <span style={{ fontSize: 14, color: isLight ? '#1A6DB5' : '#38BDF8', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-              ◀ LOADING HISTORICAL DATA...
+              {isThai ? '◀ กำลังโหลดข้อมูลย้อนหลัง...' : '◀ LOADING HISTORICAL DATA...'}
             </span>
           )}
           <StatusBadge status={bzStatus} />
@@ -477,7 +480,7 @@ export default function Mag() {
               cursor: fetching ? 'not-allowed' : 'pointer', opacity: fetching ? 0.6 : 1
             }}
           >
-            {fetching ? 'FETCHING...' : 'REFRESH'}
+            {fetching ? (isThai ? 'กำลังดึง...' : 'FETCHING...') : (isThai ? 'รีเฟรช' : 'REFRESH')}
           </button>
         </div>
       </div>
@@ -514,7 +517,7 @@ export default function Mag() {
                 transition: 'all 0.15s'
               }}
             >
-              {s === 'SOLAR1' ? 'SOLAR-1 (MAG)' : s === 'BOTH' ? 'BOTH (ACE + SOLAR-1)' : 'ACE'}
+              {s === 'SOLAR1' ? 'SOLAR-1 (MAG)' : s === 'BOTH' ? (isThai ? 'ทั้งคู่ (ACE + SOLAR-1)' : 'BOTH (ACE + SOLAR-1)') : 'ACE'}
             </button>
           ))}
         </div>
@@ -532,7 +535,7 @@ export default function Mag() {
       {/* Unified Multi-Grid Chart Block */}
       {loading ? <LoadingSpinner /> : (
         <Card
-          title="ACE MAGNETIC FIELD (L1 ORBIT)"
+          title={isThai ? "สนามแม่เหล็กระหว่างดาวเคราะห์ MAG (เรียลไทม์)" : "ACE MAGNETIC FIELD (L1 ORBIT)"}
           style={{
             marginBottom: 20,
             background: isLight ? '#FFFFFF' : undefined,

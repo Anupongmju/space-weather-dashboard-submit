@@ -30,10 +30,20 @@ def format_date_boundary(date_str: str, is_end: bool = False) -> str:
 import datetime
 
 def sanitize_row(r):
-    if r.get('nm_uncorrected') is not None and r['nm_uncorrected'] > 80000:
+    if r.get('nm_corrected') is not None and (r['nm_corrected'] > 45000 or r['nm_corrected'] < 25000):
+        r['nm_corrected'] = None
+    if r.get('nm_uncorrected') is not None and (r['nm_uncorrected'] > 45000 or r['nm_uncorrected'] < 25000):
         r['nm_uncorrected'] = None
     if r.get('bare_uncorrected') is not None and r['bare_uncorrected'] > 5000:
         r['bare_uncorrected'] = None
+
+    if r.get('time_tag'):
+        t = str(r['time_tag']).strip()
+        if not t.endswith('Z') and 'T' not in t:
+            r['time_tag'] = t.replace(' ', 'T') + 'Z'
+        elif not t.endswith('Z'):
+            r['time_tag'] = t + 'Z'
+
     return r
 
 def decimate(rows, max_points=2200):
@@ -60,13 +70,13 @@ def get_data(limit: int = 1440, start_date: Optional[str] = None, end_date: Opti
         if use_hourly:
             sql = """
                 SELECT * FROM cosmic_psnm 
-                WHERE time_tag >= %s AND time_tag <= %s AND minute = 0
+                WHERE time_tag >= %s AND time_tag <= %s AND minute = 0 AND (nm_corrected > 0 OR bare_corrected > 0)
                 ORDER BY time_tag ASC
             """
         else:
             sql = """
                 SELECT * FROM cosmic_psnm 
-                WHERE time_tag >= %s AND time_tag <= %s
+                WHERE time_tag >= %s AND time_tag <= %s AND (nm_corrected > 0 OR bare_corrected > 0)
                 ORDER BY time_tag ASC
             """
         return decimate(query(sql, (s, e)))

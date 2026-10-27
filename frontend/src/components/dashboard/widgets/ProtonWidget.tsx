@@ -25,7 +25,7 @@ export default function ProtonWidget() {
   useEffect(() => {
     loadProton(4320).then(d => {
       // Filter out differential channels so the widget ONLY plots Integral channels (>=1 MeV, >=10 MeV, etc.)
-      const intData = d.filter((r: any) => r.energy && r.energy.startsWith('>='))
+      const intData = d.filter((r: any) => r.energy && r.energy.startsWith('>=') && !r.energy.includes('East') && !r.energy.includes('West'))
       const targetData = intData.length > 0 ? intData : d
 
       const map: Record<string, any> = {}

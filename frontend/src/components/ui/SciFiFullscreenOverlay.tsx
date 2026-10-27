@@ -157,18 +157,23 @@ export default function SciFiFullscreenOverlay({
           top: 0 !important;
           left: 0 !important;
         }
+        @media (max-width: 1100px), (orientation: portrait) {
+          .scifi-fs-corner-text {
+            display: none !important;
+          }
+        }
       `}</style>
 
       {/* ── 4 Sci-Fi HUD Corner Reticles ── */}
       <div style={{ position: 'absolute', top: 12, left: 12, pointerEvents: 'none', display: 'flex', alignItems: 'flex-start', gap: 6 }}>
         <div style={{ width: 18, height: 18, borderTop: `2px solid ${resolvedAccent}`, borderLeft: `2px solid ${resolvedAccent}` }} />
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: isLight ? 'rgba(71, 85, 105, 0.6)' : 'rgba(255,255,255,0.35)', letterSpacing: 1.5 }}>
+        <span className="scifi-fs-corner-text" style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: isLight ? 'rgba(71, 85, 105, 0.6)' : 'rgba(255,255,255,0.35)', letterSpacing: 1.5 }}>
           SYS.SEC // ALPHA-01
         </span>
       </div>
 
       <div style={{ position: 'absolute', top: 12, right: 12, pointerEvents: 'none', display: 'flex', alignItems: 'flex-start', gap: 6 }}>
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: isLight ? 'rgba(71, 85, 105, 0.6)' : 'rgba(255,255,255,0.35)', letterSpacing: 1.5 }}>
+        <span className="scifi-fs-corner-text" style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: isLight ? 'rgba(71, 85, 105, 0.6)' : 'rgba(255,255,255,0.35)', letterSpacing: 1.5 }}>
           RES // 1920x1080 FULL
         </span>
         <div style={{ width: 18, height: 18, borderTop: `2px solid ${resolvedAccent}`, borderRight: `2px solid ${resolvedAccent}` }} />
@@ -176,13 +181,13 @@ export default function SciFiFullscreenOverlay({
 
       <div style={{ position: 'absolute', bottom: 12, left: 12, pointerEvents: 'none', display: 'flex', alignItems: 'flex-end', gap: 6 }}>
         <div style={{ width: 18, height: 18, borderBottom: `2px solid ${resolvedAccent}`, borderLeft: `2px solid ${resolvedAccent}` }} />
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: isLight ? 'rgba(71, 85, 105, 0.6)' : 'rgba(255,255,255,0.35)', letterSpacing: 1.5 }}>
+        <span className="scifi-fs-corner-text" style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: isLight ? 'rgba(71, 85, 105, 0.6)' : 'rgba(255,255,255,0.35)', letterSpacing: 1.5 }}>
           TELEMETRY // CONTINUOUS
         </span>
       </div>
 
       <div style={{ position: 'absolute', bottom: 12, right: 12, pointerEvents: 'none', display: 'flex', alignItems: 'flex-end', gap: 6 }}>
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: isLight ? 'rgba(71, 85, 105, 0.6)' : 'rgba(255,255,255,0.35)', letterSpacing: 1.5 }}>
+        <span className="scifi-fs-corner-text" style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: isLight ? 'rgba(71, 85, 105, 0.6)' : 'rgba(255,255,255,0.35)', letterSpacing: 1.5 }}>
           DEEP SPACE RAD // SYNC
         </span>
         <div style={{ width: 18, height: 18, borderBottom: `2px solid ${resolvedAccent}`, borderRight: `2px solid ${resolvedAccent}` }} />
@@ -348,22 +353,23 @@ export default function SciFiFullscreenOverlay({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '4px 12px 0px',
+          padding: '4px 28px 0px',
           fontSize: 10.5,
           fontFamily: 'var(--font-mono)',
           color: isLight ? '#64748B' : '#64748B',
           flexShrink: 0,
           letterSpacing: 0.5,
+          gap: 12,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
           <span><strong style={{ color: resolvedAccent }}>STATUS:</strong> NOMINAL</span>
-          <span><strong style={{ color: resolvedAccent }}>RENDER:</strong> ECHARTS 60FPS HARDWARE ACCELERATED</span>
+          <span><strong style={{ color: resolvedAccent }}>RENDER:</strong> ECHARTS 60FPS</span>
           <span><strong style={{ color: resolvedAccent }}>MODE:</strong> HIGH PRECISION TIME SERIES</span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <span>INTERACTION: <span style={{ color: isLight ? '#475569' : '#94A3B8' }}>PAN / MOUSE WHEEL ZOOM ACTIVE</span></span>
-          <span style={{ color: resolvedAccent }}>● ANUPONG SPACE WEATHER LAB</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexShrink: 0 }}>
+          <span>INTERACTION: <span style={{ color: isLight ? '#475569' : '#94A3B8' }}>PAN / ZOOM</span></span>
+          <span style={{ color: resolvedAccent }}>● ANUPONG SPACE WEATHER</span>
         </div>
       </div>
     </div>

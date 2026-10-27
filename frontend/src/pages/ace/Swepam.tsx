@@ -17,7 +17,8 @@ import { formatUTCTime } from '../../utils/formatters'
 import { createTimeAxisLabel, getMidnightTimestamps, getMidnightDividerMarkLines, combineMarkLines, getTimeDomain } from '../../utils/chartHelpers'
 
 export default function Swepam() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const { theme } = useTheme()
   const isLight = theme === 'light'
   const [data, setData] = useState<any[]>([])
@@ -437,19 +438,21 @@ export default function Swepam() {
             color: isLight ? '#0C1E35' : '#FB923C',
             margin: 0, letterSpacing: -0.5
           }}>
-            SOLAR WIND PLASMA (SWEPAM / SWiPS)
+            {isThai ? 'พลาสมาลมสุริยะ (SWEPAM / SWiPS)' : 'SOLAR WIND PLASMA (SWEPAM / SWiPS)'}
           </h1>
           <p style={{
             color: isLight ? '#475569' : '#94A3B8',
             fontSize: 13, margin: '6px 0 0', fontFamily: 'var(--font-mono)'
           }}>
-            Solar Wind Plasma Comparison · ACE SWEPAM &amp; SOLAR-1 SWiPS (L1 Orbit)
+            {isThai
+              ? 'การเปรียบเทียบพลาสมาลมสุริยะ · ACE SWEPAM และ SOLAR-1 SWiPS (วงโคจร L1)'
+              : 'Solar Wind Plasma Comparison · ACE SWEPAM & SOLAR-1 SWiPS (L1 Orbit)'}
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           {panLoading && (
             <span style={{ fontSize: 13, color: '#FB923C', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-              ◀ LOADING HISTORICAL DATA...
+              {isThai ? '◀ กำลังโหลดข้อมูลย้อนหลัง...' : '◀ LOADING HISTORICAL DATA...'}
             </span>
           )}
           <StatusBadge status={data.length ? 'normal' : 'offline'} />
@@ -468,7 +471,7 @@ export default function Swepam() {
               transition: 'all 0.15s ease',
             }}
           >
-            {fetching ? 'FETCHING...' : 'REFRESH'}
+            {fetching ? (isThai ? 'กำลังดึง...' : 'FETCHING...') : (isThai ? 'รีเฟรช' : 'REFRESH')}
           </button>
         </div>
       </div>
@@ -505,7 +508,7 @@ export default function Swepam() {
                     transition: 'all 0.15s'
                   }}
                 >
-                  {s === 'SOLAR1' ? 'SOLAR-1 (SWiPS)' : s === 'BOTH' ? 'BOTH (ACE + SOLAR-1)' : 'ACE'}
+                  {s === 'SOLAR1' ? 'SOLAR-1 (SWiPS)' : s === 'BOTH' ? (isThai ? 'ทั้งคู่ (ACE + SOLAR-1)' : 'BOTH (ACE + SOLAR-1)') : 'ACE'}
                 </button>
               ))}
             </div>
@@ -523,7 +526,7 @@ export default function Swepam() {
           {/* SWEPAM Multi-Grid Chart Block */}
           {loading ? <LoadingSpinner /> : (
             <Card
-              title="SWEPAM PLASMA METRICS (REAL-TIME)"
+              title={isThai ? "ข้อมูลพลาสมาลมสุริยะ SWEPAM (เรียลไทม์)" : "SWEPAM PLASMA METRICS (REAL-TIME)"}
               style={{
                 marginBottom: 20,
                 background: isLight ? '#FFFFFF' : undefined,

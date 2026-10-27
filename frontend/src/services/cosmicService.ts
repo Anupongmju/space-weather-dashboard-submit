@@ -67,7 +67,14 @@ export const fetchAndSaveNeutron = (station = 'OULU', hours = 24): Promise<any> 
 export const fetchAllCosmic = (): Promise<any> =>
   fetch(`${BASE}/fetch`, { method: 'POST' }).then(r => r.json())
 
-// ── Load from SQLite ──
+export const normalizeNeutronTimeTag = (timeTag: string): string => {
+  if (!timeTag) return timeTag
+  if (timeTag.endsWith('Z')) return timeTag
+  const t = timeTag.includes('T') ? timeTag : timeTag.replace(' ', 'T')
+  return t.endsWith('Z') ? t : `${t}Z`
+}
+
+// ── Load from SQLite / PostgreSQL ──
 export const loadNeutron = async (station = 'OULU', limit = 1440, startDate?: string, endDate?: string): Promise<any[]> => {
   const url = (startDate && endDate)
     ? `${BASE}/neutron?station=${encodeURIComponent(station)}&start_date=${encodeURIComponent(startDate)}&end_date=${encodeURIComponent(endDate)}`
@@ -77,7 +84,14 @@ export const loadNeutron = async (station = 'OULU', limit = 1440, startDate?: st
     const text = await r.text().catch(() => '')
     throw new Error(`HTTP ${r.status}: ${text || r.statusText}`)
   }
-  return r.json()
+  const data = await r.json()
+  if (!Array.isArray(data)) return []
+  return data.map((d: any) => {
+    if (d && d.time_tag) {
+      return { ...d, time_tag: normalizeNeutronTimeTag(d.time_tag) }
+    }
+    return d
+  })
 }
 
 
@@ -132,5 +146,26 @@ export const loadGLE77Timeline = async (window: 10 | 20 | 30 = 10): Promise<GLE7
     throw new Error(`Failed to load GLE77 timeline for window ${window}m`)
   }
   return fallbackRes.json()
+}
+
+export const loadForbushTimeline = async (): Promise<GLE77TimelinePayload> => {
+  const fallbackRes = await fetch(`/data/forbush_timeline.json`)
+  if (!fallbackRes.ok) {
+    throw new Error(`Failed to load Forbush timeline`)
+  }
+  return fallbackRes.json()
+}
+
+export interface MonthlyNeutronRecord {
+  ym: string;
+  count_rate: number;
+}
+
+export const loadMonthlyNeutron = async (station: string = 'THUL'): Promise<MonthlyNeutronRecord[]> => {
+  const res = await fetch(`${BASE}/monthly?station=${encodeURIComponent(station)}`)
+  if (!res.ok) {
+    throw new Error(`Failed to load monthly neutron data: ${res.statusText}`)
+  }
+  return res.json()
 }
 

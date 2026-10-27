@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import ReactECharts from 'echarts-for-react'
 import { fetchAndSaveElectron, loadElectron } from '../../services/goesService'
 import StatusBadge from '../../components/ui/StatusBadge'
@@ -22,6 +23,8 @@ const getEnergyColor = (e: string, isLight: boolean): string => {
 }
 
 export default function ElectronFlux() {
+  const { t, i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const { theme } = useTheme()
   const isLight = theme === 'light'
 
@@ -209,7 +212,7 @@ export default function ElectronFlux() {
             margin: 0,
             letterSpacing: -0.5
           }}>
-            GOES / ELECTRON FLUX
+            {isThai ? 'ฟลักซ์อิเล็กตรอน (GOES ELECTRON)' : 'GOES / ELECTRON FLUX'}
           </h1>
           <p style={{
             color: isLight ? '#475569' : '#CBD5E1',
@@ -217,13 +220,15 @@ export default function ElectronFlux() {
             margin: '6px 0 0',
             fontFamily: 'var(--font-mono)'
           }}>
-            Relativistic Electron Flux · Satellite Charging Risk · GEO Orbit
+            {isThai
+              ? 'ฟลักซ์อิเล็กตรอนสัมพัทธภาพ · ความเสี่ยงการสะสมประจุบนดาวเทียม · วงโคจร GEO'
+              : 'Relativistic Electron Flux · Satellite Charging Risk · GEO Orbit'}
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           {panLoading && (
             <span style={{ fontSize: 14, color: isLight ? '#7C3AED' : '#C084FC', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-              ◀ LOADING HISTORICAL DATA...
+              {isThai ? '◀ กำลังโหลดข้อมูลย้อนหลัง...' : '◀ LOADING HISTORICAL DATA...'}
             </span>
           )}
           <StatusBadge status={data.length ? 'normal' : 'offline'} />
@@ -236,7 +241,7 @@ export default function ElectronFlux() {
               cursor: fetching ? 'not-allowed' : 'pointer', opacity: fetching ? 0.6 : 1
             }}
           >
-            {fetching ? 'FETCHING...' : 'REFRESH'}
+            {fetching ? (isThai ? 'กำลังดึง...' : 'FETCHING...') : (isThai ? 'รีเฟรช' : 'REFRESH')}
           </button>
         </div>
       </div>
@@ -255,7 +260,7 @@ export default function ElectronFlux() {
 
       {loading ? <LoadingSpinner /> : (
         <Card
-          title="INTEGRAL ELECTRON FLUX"
+          title={isThai ? "ฟลักซ์อิเล็กตรอนรวม (INTEGRAL ELECTRON FLUX)" : "INTEGRAL ELECTRON FLUX"}
           style={{
             marginBottom: 20,
             background: isLight ? '#FFFFFF' : undefined,
@@ -266,7 +271,7 @@ export default function ElectronFlux() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               {panLoading && (
                 <span style={{ fontSize: 13, color: isLight ? '#7C3AED' : '#C084FC', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-                  ◀ LOADING HISTORICAL DATA...
+                  {isThai ? '◀ กำลังโหลดข้อมูลย้อนหลัง...' : '◀ LOADING HISTORICAL DATA...'}
                 </span>
               )}
               <ExportChartMenu
@@ -312,10 +317,10 @@ export default function ElectronFlux() {
         onTabChange={setActiveTab}
         accentColor={isLight ? '#7C3AED' : '#C084FC'}
         tabs={[
-          { id: 'usage', label: '01. USAGE (การใช้งาน)' },
-          { id: 'impacts', label: '02. IMPACTS (ผลกระทบ)' },
-          { id: 'details', label: '03. DETAILS (ข้อมูลอุปกรณ์)' },
-          { id: 'credits', label: '04. DATA SOURCE & CREDITS (แหล่งข้อมูล)' }
+          { id: 'usage', label: t('guide_tabs.usage') },
+          { id: 'impacts', label: t('guide_tabs.impacts') },
+          { id: 'details', label: t('guide_tabs.details') },
+          { id: 'credits', label: t('guide_tabs.credits') }
         ]}
       >
         {activeTab === 'usage' && (

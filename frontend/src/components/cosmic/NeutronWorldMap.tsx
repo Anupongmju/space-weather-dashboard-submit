@@ -27,13 +27,16 @@ import {
   GLE77StationData,
   GLEEnhancementTier,
   GLEAveragingWindow,
-  GLE77_STATION_MAP
+  GLE77_STATION_MAP,
+  getForbushData,
+  getForbushMarkerStyle,
+  ForbushStationData
 } from '../../services/neutronStationsData'
 import { ISO_RIGIDITY_CONTOURS } from '../../services/geomagneticContours'
-import { loadNeutron, loadGLE77Timeline, GLE77TimelinePayload } from '../../services/cosmicService'
+import { loadNeutron, loadGLE77Timeline, loadForbushTimeline, GLE77TimelinePayload } from '../../services/cosmicService'
 
 export type RigidityFilter = 'all' | 'polar' | 'mid' | 'equatorial'
-export type MapDisplayMode = 'rigidity' | 'gle77'
+export type MapDisplayMode = 'rigidity' | 'gle77' | 'forbush'
 
 interface NeutronWorldMapProps {
   onSelectStation: (station: NeutronStation) => void
@@ -113,29 +116,54 @@ export default function NeutronWorldMap({
     return () => { isCancelled = true }
   }, [mapMode, averagingWindow])
 
+  // Fetch timeline dataset whenever mapMode is 'forbush' (Focused 19–22 Jan event window)
+  useEffect(() => {
+    if (mapMode !== 'forbush') return
+    let isCancelled = false
+    setIsLoadingTimeline(true)
+    loadForbushTimeline()
+      .then(payload => {
+        if (!isCancelled) {
+          setTimelinePayload(payload)
+          // Lock to peak drop frame (12: 2026-01-20 00:00 UTC) across all stations
+          const peakFrameIdx = payload.stats?.peakFrame ?? 12
+          setCurrentFrame(peakFrameIdx)
+          setIsPlaying(false)
+          setIsLoadingTimeline(false)
+        }
+      })
+      .catch(err => {
+        console.error('Failed to load Forbush timeline:', err)
+        if (!isCancelled) setIsLoadingTimeline(false)
+      })
+    return () => { isCancelled = true }
+  }, [mapMode])
+
   // Continuous animation ticker loop (starts before peak and loops event cycle)
   useEffect(() => {
+    // In Forbush mode, stay frozen at 20 Jan 00:00 UTC drop point ("ให้มันค้างเฉยๆนี่แหละ กำหนดจุดที่ร่วงคือวันที่20")
+    if (mapMode === 'forbush') return
     if (mapMode !== 'gle77' || !isPlaying || !timelinePayload || timelinePayload.data.length === 0) return
     const total = timelinePayload.data.length
-    const win = timelinePayload.window || averagingWindow || 10
-    const framesBefore = Math.round(150 / win)
-    const onset = Math.max(0, (timelinePayload.stats?.peakFrame ?? 0) - framesBefore)
+    // Calm, deliberate pace for GLE77: 2000ms per frame
+    const intervalMs = 2000
+    const onset = Math.max(0, (timelinePayload.stats?.peakFrame ?? 0) - Math.round(150 / (timelinePayload.window || averagingWindow || 10)))
+
     const timer = setInterval(() => {
       setCurrentFrame(prev => {
         if (prev >= total - 1) {
-          // Loop back to onset so user constantly sees the dramatic expansion cycle
           return onset
         }
         return prev + 1
       })
-    }, 2000)
+    }, intervalMs)
 
     return () => clearInterval(timer)
   }, [mapMode, isPlaying, timelinePayload])
 
-  // Map station ID -> current % increase for the active frame
+  // Map station ID -> current % value for the active frame
   const currentStationValues = useMemo(() => {
-    if (mapMode !== 'gle77' || !timelinePayload || !timelinePayload.data[currentFrame]) {
+    if ((mapMode !== 'gle77' && mapMode !== 'forbush') || !timelinePayload || !timelinePayload.data[currentFrame]) {
       return new Map<string, number>()
     }
     const map = new Map<string, number>()
@@ -666,44 +694,43 @@ export default function NeutronWorldMap({
             {/* Iso-Rigidity Contour Lines (1 - 17 GV) */}
             {showRigidityContours && rigidityContourPaths.map(contour => (
               <g key={`contour-${contour.id}`}>
-                {/* Subtle outer glow */}
+                {/* Subtle faint outer feather */}
                 <path
                   d={contour.pathD}
                   fill="none"
                   stroke={contour.color}
-                  strokeWidth={(contour.isClosed ? 4.5 : 3.5) / Math.sqrt(zoom)}
-                  opacity={0.3}
+                  strokeWidth={(contour.isClosed ? 2.8 : 2.0) / Math.sqrt(zoom)}
+                  opacity={0.08}
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  filter="url(#geomagGlow)"
                 />
 
-                {/* Main Crisp Contour Line */}
+                {/* Main Soft Contour Line */}
                 <path
                   d={contour.pathD}
-                  fill={contour.isClosed ? `${contour.color}15` : 'none'}
+                  fill={contour.isClosed ? `${contour.color}08` : 'none'}
                   stroke={contour.color}
-                  strokeWidth={(contour.isClosed ? 2.2 : 1.4) / Math.sqrt(zoom)}
-                  strokeDasharray={contour.rc <= 2 ? 'none' : 'none'}
+                  strokeWidth={(contour.isClosed ? 1.4 : 1.05) / Math.sqrt(zoom)}
+                  strokeDasharray="none"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  opacity={0.9}
+                  opacity={0.7}
                 />
 
-                {/* Level Number Label directly on contour (Matching GLE#77 chart) */}
+                {/* Level Number Label directly on contour */}
                 {contour.labelX > 0 && contour.labelY > 0 && (
                   <text
                     x={contour.labelX}
-                    y={contour.labelY + 4 / Math.sqrt(zoom)}
-                    fill="#FFFFFF"
-                    fontSize={11.5 / Math.sqrt(zoom)}
+                    y={contour.labelY + 3.5 / Math.sqrt(zoom)}
+                    fill="rgba(255, 255, 255, 0.75)"
+                    fontSize={10.0 / Math.sqrt(zoom)}
                     fontFamily="monospace"
-                    fontWeight={900}
+                    fontWeight={600}
                     textAnchor="middle"
                     style={{
                       paintOrder: 'stroke fill',
-                      stroke: 'rgba(0, 0, 0, 0.95)',
-                      strokeWidth: 3.5 / Math.sqrt(zoom),
+                      stroke: 'rgba(0, 0, 0, 0.7)',
+                      strokeWidth: 2.2 / Math.sqrt(zoom),
                       strokeLinejoin: 'round'
                     }}
                   >
@@ -778,7 +805,10 @@ export default function NeutronWorldMap({
                 ? timelinePayload.stations.includes(station.id)
                 : (station.id in GLE77_STATION_MAP)
             )
-            const isNoDataOrOffline = mapMode === 'gle77' ? !hasGle77Data : !isOnline
+            const fbData = getForbushData(station.id)
+            const sIdx = timelinePayload?.stations.indexOf(station.id) ?? -1
+            const hasFbData = Boolean(fbData) || sIdx !== -1
+            const isNoDataOrOffline = mapMode === 'gle77' ? !hasGle77Data : mapMode === 'forbush' ? !hasFbData : !isOnline
 
             // Determine marker color, size, and styling based on active mapMode
             let color = getRigidityColor(station.cutoffRigidity, isOnline)
@@ -793,7 +823,69 @@ export default function NeutronWorldMap({
             let gleData: GLE77StationData | null = null
             let dynamicPct = 0.0
 
-            if (mapMode === 'gle77') {
+            if (mapMode === 'forbush') {
+              if (!hasFbData) {
+                markerSize = isSelected ? 12 : 7
+                color = '#64748B'
+                borderWidth = 1.5
+                borderColor = '#94A3B8'
+                glow = '0 0 4px rgba(100, 116, 139, 0.4)'
+                hasRadarPulse = false
+                zIndexPriority = isSelected ? 35 : 8
+              } else {
+                // Fixed on 20 Jan 00:00 UTC drop point (frame 12 or fbData.decreasePercent)
+                const dropVal = (timelinePayload && sIdx !== -1 && timelinePayload.data[12])
+                  ? (timelinePayload.data[12][sIdx] ?? fbData?.decreasePercent ?? 0)
+                  : (fbData?.decreasePercent ?? 0)
+                dynamicPct = dropVal
+                const depth = Math.abs(dropVal)
+
+                // No pulsating / breathing animation ("ที่มันหุบเข้าออกอะ ไม่ต้องละ ให้มันค้างเฉยๆ")
+                hasRadarPulse = false
+
+                if (depth < 1.5) {
+                  // Quiet baseline before shock or after full recovery: subtle small dot
+                  markerSize = isSelected ? 13 : 8.5
+                  color = 'rgba(15, 23, 42, 0.6)'
+                  borderWidth = 1.5
+                  borderColor = isSelected ? '#818CF8' : '#94A3B8'
+                  glow = isSelected ? '0 0 10px rgba(129, 140, 248, 0.6)' : 'none'
+                  zIndexPriority = isSelected ? 45 : 12
+                } else if (depth < 10.0) {
+                  // Slight drop (< 10%): soft emerald
+                  markerSize = Math.round(11 + (depth / 10) * 4)
+                  color = '#10B981'
+                  borderWidth = 2
+                  borderColor = '#A7F3D0'
+                  glow = '0 0 12px rgba(16, 185, 129, 0.6)'
+                  zIndexPriority = isSelected ? 50 : 20
+                } else if (depth < 15.0) {
+                  // Mild drop (10 - 15%): cyan (11 - 15px)
+                  markerSize = Math.round(11 + ((depth - 10) / 5) * 4)
+                  color = '#06B6D4'
+                  borderWidth = 2
+                  borderColor = '#A5F3FC'
+                  glow = '0 0 12px rgba(6, 182, 212, 0.7)'
+                  zIndexPriority = isSelected ? 55 : 28
+                } else if (depth < 20.0) {
+                  // Moderate drop (15 - 20%): royal electric blue (16 - 20px)
+                  markerSize = Math.round(16 + ((depth - 15) / 5) * 4.5)
+                  color = '#2563EB'
+                  borderWidth = 2.2
+                  borderColor = '#BFDBFE'
+                  glow = '0 0 16px rgba(37, 99, 235, 0.75), 0 0 25px rgba(37, 99, 235, 0.3)'
+                  zIndexPriority = isSelected ? 60 : 35
+                } else {
+                  // Deep drop (>= 20%): distinct purple orb (26 - 33px) - visibly larger than blue without being overly huge
+                  markerSize = Math.round(26 + Math.min(7, ((depth - 20) / 4) * 7))
+                  color = '#A855F7'
+                  borderWidth = 3
+                  borderColor = '#F3E8FF'
+                  glow = '0 0 22px #A855F7, 0 0 40px rgba(168, 85, 247, 0.7)'
+                  zIndexPriority = isSelected ? 70 : 50
+                }
+              }
+            } else if (mapMode === 'gle77') {
               if (!hasGle77Data) {
                 // Station has NO DATA in this GLE#77 event / detector is offline:
                 // Clear slate node (8.5px) with crisp border and subtle ambient shadow
@@ -968,8 +1060,8 @@ export default function NeutronWorldMap({
                     background: (mapMode === 'rigidity' && isSelected) ? '#FFFFFF' : color,
                     border: `${borderWidth}px solid ${borderColor}`,
                     boxShadow: glow,
-                    transition: mapMode === 'gle77'
-                      ? 'width 0.8s ease-out, height 0.8s ease-out, background 0.8s ease-out, border-color 0.8s ease-out, box-shadow 0.8s ease-out'
+                    transition: (mapMode === 'gle77' || mapMode === 'forbush')
+                      ? 'width 0.65s ease-out, height 0.65s ease-out, background 0.65s ease-out, border-color 0.65s ease-out, box-shadow 0.65s ease-out'
                       : 'width 0.8s cubic-bezier(0.34, 1.35, 0.64, 1), height 0.8s cubic-bezier(0.34, 1.35, 0.64, 1), background 0.6s ease, border-color 0.6s ease, box-shadow 0.6s ease, transform 0.2s ease',
                     transform: isHovered || isSelected ? 'scale(1.25)' : 'scale(1)',
                     pointerEvents: 'none',
@@ -1240,7 +1332,7 @@ export default function NeutronWorldMap({
         <div style={{
           position: 'absolute',
           bottom: 14,
-          right: 16,
+          left: 16,
           zIndex: 40,
           background: 'rgba(3, 7, 18, 0.88)',
           backdropFilter: 'blur(12px)',
@@ -1251,7 +1343,8 @@ export default function NeutronWorldMap({
           alignItems: 'center',
           gap: 7,
           boxShadow: '0 4px 18px rgba(0,0,0,0.7)',
-          fontFamily: 'monospace'
+          fontFamily: 'monospace',
+          pointerEvents: 'none'
         }}>
           <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#22C55E', boxShadow: '0 0 8px #22C55E' }} />
           <span style={{ fontSize: 11, color: '#FACC15', fontWeight: 800 }}>
@@ -1259,6 +1352,35 @@ export default function NeutronWorldMap({
           </span>
           <span style={{ fontSize: 11.5, color: '#F8FAFC', fontWeight: 700 }}>
             {currentTimestamp || '---'} UTC
+          </span>
+        </div>
+      )}
+
+      {/* Forbush Decrease Fixed Drop Point Status Badge */}
+      {mapMode === 'forbush' && timelinePayload && (
+        <div style={{
+          position: 'absolute',
+          bottom: 14,
+          left: 16,
+          zIndex: 40,
+          background: 'rgba(3, 7, 18, 0.92)',
+          backdropFilter: 'blur(12px)',
+          border: '1px solid rgba(168, 85, 247, 0.45)',
+          borderRadius: 6,
+          padding: '6px 14px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          boxShadow: '0 4px 18px rgba(0,0,0,0.7)',
+          fontFamily: 'monospace',
+          pointerEvents: 'none'
+        }}>
+          <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#A855F7', boxShadow: '0 0 10px #A855F7' }} />
+          <span style={{ fontSize: 11, color: '#C7D2FE', fontWeight: 800 }}>
+            EVENT DROP REFERENCE:
+          </span>
+          <span style={{ fontSize: 12, color: '#38BDF8', fontWeight: 800 }}>
+            20 JAN 2026 00:00 UTC (GLOBAL TROUGH)
           </span>
         </div>
       )}
@@ -1330,9 +1452,83 @@ export default function NeutronWorldMap({
                 fontWeight: 700,
                 flexShrink: 0
               }}>
-                {isOnline ? 'LIVE' : 'NO STREAM'}
+                {(isOnline || (mapMode === 'forbush' && (Boolean(getForbushData(hoveredStation.id)) || Boolean(timelinePayload?.stations.includes(hoveredStation.id)))))
+                  ? 'RECORDED'
+                  : 'NO STREAM'}
               </span>
             </div>
+
+            {/* Forbush Decrease Special Event Badge (When in Forbush Decrease mode) */}
+            {mapMode === 'forbush' && (() => {
+              const fb = getForbushData(hoveredStation.id)
+              const sIdx = timelinePayload?.stations.indexOf(hoveredStation.id) ?? -1
+              const hasForbushData = Boolean(fb) || sIdx !== -1
+
+              if (!hasForbushData) {
+                return (
+                  <div style={{
+                    margin: '6px 0',
+                    padding: '6px 8px',
+                    borderRadius: 4,
+                    background: 'rgba(15, 23, 42, 0.75)',
+                    border: '1px dashed rgba(100, 116, 139, 0.4)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between'
+                  }}>
+                    <span style={{ fontSize: 9.5, fontFamily: 'monospace', color: '#94A3B8' }}>
+                      FORBUSH DECREASE:
+                    </span>
+                    <span style={{
+                      fontSize: 10,
+                      fontFamily: 'monospace',
+                      fontWeight: 700,
+                      color: '#64748B'
+                    }}>
+                      NO RECORDED DATA
+                    </span>
+                  </div>
+                )
+              }
+
+              const dropVal = (timelinePayload && sIdx !== -1 && timelinePayload.data[12])
+                ? (timelinePayload.data[12][sIdx] ?? fb?.decreasePercent ?? 0)
+                : (fb?.decreasePercent ?? 0)
+              const depth = Math.abs(dropVal)
+              const activeTier = depth >= 20 ? 'deep' : depth >= 15 ? 'moderate' : depth >= 10 ? 'mild' : 'slight'
+              const fbStyle = getForbushMarkerStyle(activeTier, false, dropVal)
+
+              return (
+                <div style={{
+                  margin: '6px 0',
+                  padding: '6px 8px',
+                  borderRadius: 4,
+                  background: 'rgba(15, 23, 42, 0.75)',
+                  border: `1px solid ${fbStyle.color}50`,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 4
+                }}>
+                  {/* Fixed Drop Point: 20 Jan 2026 */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: 9.5, fontFamily: 'monospace', color: '#CBD5E1', fontWeight: 700 }}>
+                      📉 Forbush Drop (20 Jan):
+                    </span>
+                    <span style={{
+                      fontSize: 13,
+                      fontFamily: "'Orbitron', monospace",
+                      fontWeight: 800,
+                      color: fbStyle.color
+                    }}>
+                      {dropVal.toFixed(2)}%
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 9, fontFamily: 'monospace', color: '#94A3B8' }}>
+                    {fb?.tierLabel || `${depth >= 20 ? 'Deep' : depth >= 15 ? 'Moderate' : depth >= 10 ? 'Mild' : 'Slight'} Decrease`}
+                  </div>
+                </div>
+              )
+            })()}
 
             {/* GLE#77 Special Event Badge (When in GLE#77 mode) */}
             {mapMode === 'gle77' && (() => {
@@ -1424,8 +1620,63 @@ export default function NeutronWorldMap({
               </div>
             </div>
 
-            {/* Live Sparkline Graph */}
-            {isOnline && (
+            {/* Sparkline Graph */}
+            {mapMode === 'forbush' && timelinePayload && timelinePayload.stations.includes(hoveredStation.id) ? (() => {
+              const sIdx = timelinePayload.stations.indexOf(hoveredStation.id)
+              const values = timelinePayload.data.map(frame => frame[sIdx])
+              const min = Math.min(...values)
+              const max = Math.max(...values)
+              const range = max - min || 1
+              const w = 216
+              const h = 34
+              const padY = 3
+
+              const pts = values.map((v, i) => {
+                const x = (i / (values.length - 1)) * w
+                const y = h - padY - ((v - min) / range) * (h - padY * 2)
+                return `${x.toFixed(1)},${y.toFixed(1)}`
+              })
+
+              const dropAt20 = timelinePayload.data[12]?.[sIdx] ?? min
+              const peakX = (12 / (values.length - 1)) * w
+              const peakY = h - padY - ((dropAt20 - min) / range) * (h - padY * 2)
+
+              return (
+                <div style={{ marginTop: 6, paddingTop: 6, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 3 }}>
+                    <span style={{ fontSize: 8.5, color: '#94A3B8', fontFamily: 'monospace' }}>
+                      EVENT PROFILE (19–22 JAN 2026)
+                    </span>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: '#38BDF8', fontFamily: 'monospace' }}>
+                      {dropAt20.toFixed(1)}% drop
+                    </span>
+                  </div>
+                  <svg width={w} height={h} style={{ overflow: 'visible', display: 'block' }}>
+                    <defs>
+                      <linearGradient id={`grad-tt-${hoveredStation.id}`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#6366F1" stopOpacity="0.35" />
+                        <stop offset="100%" stopColor="#6366F1" stopOpacity="0.0" />
+                      </linearGradient>
+                    </defs>
+                    <path d={`M 0,${h} L ${pts.join(' L ')} L ${w},${h} Z`} fill={`url(#grad-tt-${hoveredStation.id})`} />
+                    <path d={`M ${pts.join(' L ')}`} fill="none" stroke="#818CF8" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                    <circle
+                      cx={peakX}
+                      cy={peakY}
+                      r="3"
+                      fill="#38BDF8"
+                      stroke="#FFF"
+                      strokeWidth="1.5"
+                    />
+                  </svg>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 7.5, color: '#64748B', fontFamily: 'monospace', marginTop: 2 }}>
+                    <span>19 Jan (Normal)</span>
+                    <span style={{ color: '#38BDF8', fontWeight: 700 }}>20 Jan (Drop)</span>
+                    <span>22 Jan (Recovery)</span>
+                  </div>
+                </div>
+              )
+            })() : (isOnline && (
               <div style={{ marginTop: 6, paddingTop: 6, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
                 {sparkline?.loading ? (
                   <div style={{ height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', fontSize: 12, fontFamily: 'monospace' }}>
@@ -1497,7 +1748,7 @@ export default function NeutronWorldMap({
                   </div>
                 )}
               </div>
-            )}
+            ))}
           </div>
         )
       })()}

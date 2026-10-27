@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import ReactECharts from 'echarts-for-react'
 import { fetchAndSaveXray, loadXray } from '../../services/goesService'
 import StatusBadge from '../../components/ui/StatusBadge'
@@ -94,6 +95,8 @@ function detectFlares(data: any[], selectedClasses: string[]) {
 }
 
 export default function XrayFlux() {
+  const { t, i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const { theme } = useTheme()
   const isLight = theme === 'light'
 
@@ -389,7 +392,7 @@ export default function XrayFlux() {
             margin: 0,
             letterSpacing: -0.5
           }}>
-            GOES / X-RAY FLUX
+            {isThai ? 'ฟลักซ์รังสีเอ็กซ์ดวงอาทิตย์ (GOES X-RAY)' : 'GOES / X-RAY FLUX'}
           </h1>
           <p style={{
             color: isLight ? '#475569' : '#CBD5E1',
@@ -397,13 +400,15 @@ export default function XrayFlux() {
             margin: '6px 0 0',
             fontFamily: 'var(--font-mono)'
           }}>
-            Solar X-Ray Radiation Monitor · 1-8Å &amp; 0.5-4Å (Geostationary Orbit)
+            {isThai
+              ? 'เครื่องตรวจวัดรังสีเอ็กซ์จากดวงอาทิตย์ · แถบ 1-8Å & 0.5-4Å (วงโคจรค้างฟ้า GEO)'
+              : 'Solar X-Ray Radiation Monitor · 1-8Å & 0.5-4Å (Geostationary Orbit)'}
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           {panLoading && (
             <span style={{ fontSize: 14, color: isLight ? '#1A6DB5' : '#3498DB', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-              ◀ LOADING HISTORICAL DATA...
+              {isThai ? '◀ กำลังโหลดข้อมูลย้อนหลัง...' : '◀ LOADING HISTORICAL DATA...'}
             </span>
           )}
           <StatusBadge status={bzStatus} />
@@ -416,7 +421,7 @@ export default function XrayFlux() {
               cursor: fetching ? 'not-allowed' : 'pointer', opacity: fetching ? 0.6 : 1
             }}
           >
-            {fetching ? 'FETCHING...' : 'REFRESH'}
+            {fetching ? (isThai ? 'กำลังดึง...' : 'FETCHING...') : (isThai ? 'รีเฟรช' : 'REFRESH')}
           </button>
         </div>
       </div>
@@ -435,7 +440,7 @@ export default function XrayFlux() {
 
       {loading ? <LoadingSpinner /> : (
         <Card
-          title="SOLAR X-RAY FLUX"
+          title={isThai ? "ฟลักซ์รังสีเอ็กซ์จากดวงอาทิตย์" : "SOLAR X-RAY FLUX"}
           style={{
             marginBottom: 20,
             background: isLight ? '#FFFFFF' : undefined,
@@ -446,7 +451,7 @@ export default function XrayFlux() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               {panLoading && (
                 <span style={{ fontSize: 13, color: isLight ? '#1A6DB5' : '#3498DB', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-                  ◀ LOADING HISTORICAL DATA...
+                  {isThai ? '◀ กำลังโหลดข้อมูลย้อนหลัง...' : '◀ LOADING HISTORICAL DATA...'}
                 </span>
               )}
               <ExportChartMenu
@@ -470,8 +475,8 @@ export default function XrayFlux() {
           <div style={{ display: 'flex', gap: 16, marginBottom: 16, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', gap: 20, alignItems: 'center' }}>
               {[
-                { color: isLight ? '#0284C7' : '#3498DB', label: '1–8 Å (Long)' },
-                { color: isLight ? '#059669' : '#22c55e', label: '0.5–4 Å (Short)' }
+                { color: isLight ? '#0284C7' : '#3498DB', label: isThai ? '1–8 Å (คลื่นยาว)' : '1–8 Å (Long)' },
+                { color: isLight ? '#059669' : '#22c55e', label: isThai ? '0.5–4 Å (คลื่นสั้น)' : '0.5–4 Å (Short)' }
               ].map(l => (
                 <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontFamily: 'var(--font-mono)', color: l.color, fontWeight: 600 }}>
                   <div style={{ width: 20, height: 3, background: l.color, borderRadius: 2 }} />
@@ -492,7 +497,7 @@ export default function XrayFlux() {
                 borderRadius: 6
               }}>
                 <span style={{ fontSize: 13, color: isLight ? '#475569' : '#94A3B8', fontFamily: 'var(--font-mono)', fontWeight: 600, paddingRight: 4 }}>
-                  FLARE CLASSES:
+                  {isThai ? 'ระดับแฟลร์:' : 'FLARE CLASSES:'}
                 </span>
                 {[
                   { key: 'A', color: '#3b82f6' },
@@ -540,13 +545,13 @@ export default function XrayFlux() {
                     cursor: 'pointer'
                   }}
                 >
-                  {selectedClasses.length === 5 ? 'RESET' : 'ALL'}
+                  {selectedClasses.length === 5 ? (isThai ? 'รีเซ็ต' : 'RESET') : (isThai ? 'ทั้งหมด' : 'ALL')}
                 </button>
               </div>
               <div style={{ fontSize: 13, color: isLight ? '#475569' : '#94A3B8', fontFamily: 'var(--font-mono)', minWidth: 140, textAlign: 'right' }}>
                 {flareEvents.length > 0
-                  ? `${flareEvents.length} flare event${flareEvents.length > 1 ? 's' : ''} (${selectedClasses.length > 0 ? selectedClasses.slice().sort().join(',') : 'None'})`
-                  : `No flares (${selectedClasses.length > 0 ? selectedClasses.slice().sort().join(',') : 'None'})`}
+                  ? `${flareEvents.length} ${isThai ? 'เหตุการณ์โซลาร์แฟลร์' : 'flare event' + (flareEvents.length > 1 ? 's' : '')} (${selectedClasses.length > 0 ? selectedClasses.slice().sort().join(',') : (isThai ? 'ไม่มี' : 'None')})`
+                  : `${isThai ? 'ไม่มีแฟลร์' : 'No flares'} (${selectedClasses.length > 0 ? selectedClasses.slice().sort().join(',') : (isThai ? 'ไม่มี' : 'None')})`}
               </div>
             </div>
           </div>
@@ -566,10 +571,10 @@ export default function XrayFlux() {
         onTabChange={setActiveTab}
         accentColor={isLight ? '#1A6DB5' : '#3498DB'}
         tabs={[
-          { id: 'usage', label: '01. USAGE (การใช้งาน)' },
-          { id: 'impacts', label: '02. IMPACTS (ผลกระทบ)' },
-          { id: 'details', label: '03. DETAILS (ข้อมูลอุปกรณ์)' },
-          { id: 'credits', label: '04. DATA SOURCE & CREDITS (แหล่งข้อมูล)' }
+          { id: 'usage', label: t('guide_tabs.usage') },
+          { id: 'impacts', label: t('guide_tabs.impacts') },
+          { id: 'details', label: t('guide_tabs.details') },
+          { id: 'credits', label: t('guide_tabs.credits') }
         ]}
       >
         {activeTab === 'usage' && (

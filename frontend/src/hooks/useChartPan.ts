@@ -108,6 +108,14 @@ export function useChartPan({
     [loadHistorical, setData, timeKey, windowMinutes]
   )
 
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
+      if (zoomDebounceRef.current) clearTimeout(zoomDebounceRef.current)
+      chartInstanceRef.current = null
+    }
+  }, [])
+
   const onChartReady = useCallback((instance: any) => {
     if (!instance || (typeof instance.isDisposed === 'function' && instance.isDisposed())) return
     chartInstanceRef.current = instance
@@ -119,6 +127,7 @@ export function useChartPan({
     if (zr) {
       zr.off('mousewheel')
       zr.on('mousewheel', (e: any) => {
+        if (!instance || (typeof instance.isDisposed === 'function' && instance.isDisposed())) return
         const rawEvt = e.event
         if (!rawEvt) return
         const isZoomOut = (e.wheelDelta ? e.wheelDelta < 0 : rawEvt.deltaY > 0)
@@ -130,6 +139,7 @@ export function useChartPan({
         const dataStart = new Date(currentData[0][timeKey]).getTime()
         const dataEnd = new Date(currentData[currentData.length - 1][timeKey]).getTime()
 
+        if (typeof instance.isDisposed === 'function' && instance.isDisposed()) return
         const option = instance.getOption?.()
         const dz = option?.dataZoom?.[0]
 
@@ -148,6 +158,7 @@ export function useChartPan({
           if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
           const currentEnd = (dz?.endValue != null) ? Number(dz.endValue) : dataEnd
           debounceTimerRef.current = setTimeout(() => {
+            if (typeof instance.isDisposed === 'function' && instance.isDisposed()) return
             triggerFetchHistorical(dataStart, currentEnd, true)
           }, 150)
         }

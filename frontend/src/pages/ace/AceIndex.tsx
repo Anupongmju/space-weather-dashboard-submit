@@ -1,47 +1,65 @@
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";;
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Wind,Magnet,Zap,RadioTower,ArrowRight } from "lucide-react";
 import { fetchAllACE } from '../../services/aceService'
 import StatusBadge from "../../components/ui/StatusBadge"
 
-
-const cards =[
-    {path:'/ace/swepam',icon:Wind, color:'#3498DB',label:'SWEPAM',sub:'Solar Wind Electrons,Protons & Alpha Moniter',
-        desc:'Solar wind bulk speed, proton density, and ion temperature at L1'
-    },
-    {path:'/ace/mag',icon:Magnet, color:'#3b82f6',label:'MAG',sub:'Magnetometer',
-        desc:'Bx,By,Bz,Bt magnatic field components'
-    },
-    {path:'/ace/epam',icon:Zap, color:'#a855f7',label:'EMAP',sub:'Electron, Protin & Alpha Moniter',
-        desc:'Energetic particle fluxes multi-energy bands'
-    },
-    {path:'/ace/sis',icon:RadioTower, color:'#22c55e',label:'SIS',sub:'Solar Isotope Spactrometer',
-        desc:'>10 MeV and >30 MeV proton flux'
-    },
+const cards_en = [
+  { path:'/ace/swepam', icon:Wind, color:'#3498DB', label:'SWEPAM', sub:'Solar Wind Electrons, Protons & Alpha Monitor',
+    desc:'Solar wind bulk speed, proton density, and ion temperature at L1'
+  },
+  { path:'/ace/mag', icon:Magnet, color:'#3b82f6', label:'MAG', sub:'Magnetometer',
+    desc:'Bx, By, Bz, Bt magnetic field components'
+  },
+  { path:'/ace/epam', icon:Zap, color:'#a855f7', label:'EPAM', sub:'Electron, Proton & Alpha Monitor',
+    desc:'Energetic particle fluxes multi-energy bands'
+  },
+  { path:'/ace/sis', icon:RadioTower, color:'#22c55e', label:'SIS', sub:'Solar Isotope Spectrometer',
+    desc:'>10 MeV and >30 MeV proton flux'
+  },
 ]
+
+const cards_th = [
+  { path:'/ace/swepam', icon:Wind, color:'#3498DB', label:'SWEPAM', sub:'ความเร็วและความหนาแน่นลมสุริยะ',
+    desc:'ความเร็วลมสุริยะ ความหนาแน่นโปรตอน และอุณหภูมิไอออน ณ จุด L1'
+  },
+  { path:'/ace/mag', icon:Magnet, color:'#3b82f6', label:'MAG', sub:'เครื่องวัดสนามแม่เหล็กระหว่างดาวเคราะห์',
+    desc:'เวกเตอร์สนามแม่เหล็ก Bx, By, Bz และสนามรวม Bt'
+  },
+  { path:'/ace/epam', icon:Zap, color:'#a855f7', label:'EPAM', sub:'เครื่องตรวจวัดอิเล็กตรอน โปรตอน และแอลฟา',
+    desc:'ฟลักซ์อนุภาคพลังงานสูงหลากหลายช่วงพลังงาน'
+  },
+  { path:'/ace/sis', icon:RadioTower, color:'#22c55e', label:'SIS', sub:'สเปกโทรมีเตอร์ไอโซโทปสุริยะ',
+    desc:'ฟลักซ์โปรตอนระดับพลังงาน >10 MeV และ >30 MeV'
+  },
+]
+
 export default function AceIndex(){
-    const navigate = useNavigate()
-    const [loading,setLoading]= useState(false)
-    const [status,setStatus] = useState(null);
-    const [hovered,setHovered] = useState(null)
-    const [btnHover,setBtnHover] = useState(false)
+  const navigate = useNavigate()
+  const { i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
+  const cards = isThai ? cards_th : cards_en
 
-    const handleFetchAll = async () => {
-        setLoading(true)
-        setStatus(null)
-        try{
-            await fetchAllACE()
-            setStatus({ok:true,msg:'All ACE data fetched and saved successfully'})
-        }
-        catch(e){
-            setStatus({ok:false,msg:e.message})
-        }
-        finally{
-            setLoading(false)
-        }
+  const [loading,setLoading]= useState(false)
+  const [status,setStatus] = useState<{ok: boolean, msg: string} | null>(null);
+  const [hovered,setHovered] = useState<string | null>(null)
+  const [btnHover,setBtnHover] = useState(false)
 
+  const handleFetchAll = async () => {
+    setLoading(true)
+    setStatus(null)
+    try {
+      await fetchAllACE()
+      setStatus({ ok: true, msg: isThai ? 'ดึงและบันทึกข้อมูล ACE ทั้งหมดเรียบร้อยแล้ว' : 'All ACE data fetched and saved successfully' })
+    } catch(e: any) {
+      setStatus({ ok: false, msg: e.message })
+    } finally {
+      setLoading(false)
     }
-    return (
+  }
+
+  return (
     <div style={{ maxWidth: 900, margin: '0 auto' }}>
 
       {/* Header */}
@@ -57,15 +75,15 @@ export default function AceIndex(){
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
             <span style={{ fontSize: 28 }}>🛰</span>
             <h1 style={{ fontFamily: "'Orbitron', monospace", fontSize: 22, fontWeight: 900, color: '#F8F8FF', margin: 0 }}>
-              ACE <span style={{ color: '#3498DB' }}>SATELLITE</span>
+              ACE <span style={{ color: '#3498DB' }}>{isThai ? 'ดาวเทียม' : 'SATELLITE'}</span>
             </h1>
           </div>
           <p style={{ color: '#A0A0B8', fontSize: 13, fontFamily: "'Rajdhani', sans-serif", margin: 0 }}>
-            Advanced Composition Explorer · L1 Lagrange Point · NOAA/SWPC
+            {isThai ? 'ดาวเทียมสำรวจส่วนประกอบขั้นสูง · จุดลากรานจ์ L1 · NOAA/SWPC' : 'Advanced Composition Explorer · L1 Lagrange Point · NOAA/SWPC'}
           </p>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10 }}>
-          <StatusBadge status="normal" label="Online" />
+          <StatusBadge status="normal" label={isThai ? 'ออนไลน์' : 'Online'} />
           <button
             onClick={handleFetchAll}
             onMouseEnter={() => setBtnHover(true)}
@@ -83,7 +101,7 @@ export default function AceIndex(){
               transition: 'all 0.2s',
             }}
           >
-            {loading ? 'Fetching...' : '⬇ Fetch All ACE Data'}
+            {loading ? (isThai ? 'กำลังดึงข้อมูล...' : 'Fetching...') : (isThai ? '⬇ ดึงข้อมูล ACE ทั้งหมด' : '⬇ Fetch All ACE Data')}
           </button>
         </div>
       </div>

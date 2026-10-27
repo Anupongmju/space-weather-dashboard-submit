@@ -1,4 +1,5 @@
 import React from 'react'
+import { useTranslation } from 'react-i18next'
 
 export interface SummaryData {
   speed?: number | null
@@ -16,6 +17,40 @@ export interface StatusItemResult {
   valString: string
   label: string
   color: string
+}
+
+const METRIC_NAMES_TH: Record<string, string> = {
+  'SOLAR WIND SPEED': 'ความเร็วลมสุริยะ',
+  'SOLAR X-RAY FLUX': 'ฟลักซ์รังสีเอ็กซ์สุริยะ',
+  'IMF B_Z': 'สนามแม่เหล็ก IMF B_z',
+  'KP INDEX': 'ดัชนีเคพี (Kp Index)',
+  'PROTON FLUX': 'ฟลักซ์โปรตอนพลังงานสูง',
+  'COSMIC RAY': 'รังสีคอสมิกภาคพื้น',
+  'SOLAR WIND DENSITY': 'ความหนาแน่นลมสุริยะ',
+  'GEOMAGNETIC STATUS': 'สถานะสนามแม่เหล็กโลก',
+}
+
+const STATUS_LABELS_TH: Record<string, string> = {
+  'QUIET': 'สงบ',
+  'NORMAL': 'ปกติ',
+  'UNSETTLED': 'แปรปรวน',
+  'MODERATE': 'ปานกลาง',
+  'STRONG': 'รุนแรง',
+  'SEVERE': 'รุนแรงมาก',
+  'EXTREME': 'รุนแรงขั้นสูงสุด',
+  'NO DATA': 'ไม่มีข้อมูล',
+  'LOADING': 'กำลังโหลด...',
+  'ACTIVE': 'มีกิจกรรม',
+  'G1 MINOR': 'G1 เล็กน้อย',
+  'G2 MODERATE': 'G2 ปานกลาง',
+  'G3 STRONG': 'G3 รุนแรง',
+  'G4 SEVERE': 'G4 รุนแรงมาก',
+  'G5 EXTREME': 'G5 รุนแรงสูงสุด',
+  'S1 MINOR': 'S1 เล็กน้อย',
+  'S2 MODERATE': 'S2 ปานกลาง',
+  'S3 STRONG': 'S3 รุนแรง',
+  'S4 SEVERE': 'S4 รุนแรงมาก',
+  'S5 EXTREME': 'S5 รุนแรงสูงสุด',
 }
 
 export type StatusMetricKey = 
@@ -198,6 +233,8 @@ export default function StatusBar({
   columns = 3,
   maxWidth = 'min(660px, 94vw)',
 }: StatusBarProps) {
+  const { i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const loading = summary?.loading ?? false
 
   const computedItems: StatusItemResult[] = items.map((item) => {
@@ -229,6 +266,10 @@ export default function StatusBar({
     >
       {computedItems.map((item, idx) => {
         const rgb = hexToRgb(item.color)
+        const displayName = isThai ? (METRIC_NAMES_TH[item.name] || item.name) : item.name
+        const displayLabel = loading 
+          ? (isThai ? 'กำลังโหลด...' : 'LOADING')
+          : (isThai ? (STATUS_LABELS_TH[item.label] || item.label) : item.label)
 
         return (
           <div
@@ -258,9 +299,9 @@ export default function StatusBar({
                 textOverflow: 'ellipsis',
                 maxWidth: '100%',
               }}
-              title={item.name}
+              title={displayName}
             >
-              {item.name}
+              {displayName}
             </div>
             <div
               style={{
@@ -306,7 +347,7 @@ export default function StatusBar({
                   }}
                 />
               )}
-              {loading ? 'LOADING' : item.label}
+              {displayLabel}
             </div>
           </div>
         )

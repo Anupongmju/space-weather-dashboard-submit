@@ -42,6 +42,7 @@ import MarsMavenSection from '../../components/mars/MarsMavenSection'
 import { useTheme } from '../../context/ThemeContext'
 import { formatUTCTime } from '../../utils/formatters'
 import DateRangeToolbar, { TimeRange } from '../../components/ui/DateRangeToolbar'
+import { useTranslation } from 'react-i18next'
 import { createTimeAxisLabel, getMidnightTimestamps, getMidnightDividerMarkLines, combineMarkLines, getTimeDomain } from '../../utils/chartHelpers'
 
 type MarsMissionTab = 'surface' | 'orbit'
@@ -55,6 +56,8 @@ export default function MarsDashboard() {
   const [searchParams, setSearchParams] = useSearchParams()
   const { theme } = useTheme()
   const isLight = theme === 'light'
+  const { i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
 
   const tabQuery = searchParams.get('tab')
   const [activeTab, setActiveTab] = useState<MarsMissionTab>(() => {
@@ -530,14 +533,14 @@ export default function MarsDashboard() {
                 e.currentTarget.style.background = 'rgba(5,10,24,0.75)'
               }}
             >
-              <ArrowLeft size={14} /><span>DASHBOARD</span>
+              <ArrowLeft size={14} /><span>{isThai ? 'แดชบอร์ดหลัก' : 'DASHBOARD'}</span>
             </button>
 
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3 }}>
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#EF4444', boxShadow: '0 0 12px #EF4444' }} />
                 <span style={{ fontSize: 13, letterSpacing: 3, color: isLight ? '#DC2626' : '#FCA5A5', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
-                  MARS SPACE WEATHER · CURIOSITY SURFACE RAD (MSL)
+                  {isThai ? 'สภาพอวกาศดาวอังคาร · เซนเซอร์รังสีพื้นผิว CURIOSITY (MSL)' : 'MARS SPACE WEATHER · CURIOSITY SURFACE RAD (MSL)'}
                 </span>
               </div>
               <h1 style={{
@@ -549,7 +552,11 @@ export default function MarsDashboard() {
                 fontFamily: 'var(--font-sans)',
                 textShadow: '0 2px 10px rgba(0,0,0,0.8)'
               }}>
-                MARS SURFACE <span style={{ color: '#EF4444' }}>RADIATION HUB</span>
+                {isThai ? (
+                  <>ศูนย์ข้อมูลรังสี <span style={{ color: '#EF4444' }}>พื้นผิวดาวอังคาร</span></>
+                ) : (
+                  <>MARS SURFACE <span style={{ color: '#EF4444' }}>RADIATION HUB</span></>
+                )}
               </h1>
             </div>
           </div>
@@ -563,7 +570,7 @@ export default function MarsDashboard() {
               padding: '6px 14px', borderRadius: 3, fontFamily: 'var(--font-mono)', fontSize: 14,
               boxShadow: '0 4px 15px rgba(0,0,0,0.5)'
             }}>
-              <span style={{ color: '#94A3B8' }}>MISSION: </span>
+              <span style={{ color: '#94A3B8' }}>{isThai ? 'ภารกิจ: ' : 'MISSION: '}</span>
               <strong style={{ color: '#EF4444' }}>SOL {summary?.current_sol ?? 4986}</strong>
             </div>
 
@@ -574,8 +581,8 @@ export default function MarsDashboard() {
               padding: '6px 14px', borderRadius: 3, fontFamily: 'var(--font-mono)', fontSize: 14,
               boxShadow: '0 4px 15px rgba(0,0,0,0.5)'
             }}>
-              <span style={{ color: '#94A3B8' }}>LOCAL TIME: </span>
-              <strong style={{ color: '#38BDF8' }}>{martianLmst || 'GALE CRATER'}</strong>
+              <span style={{ color: '#94A3B8' }}>{isThai ? 'เวลาท้องถิ่น: ' : 'LOCAL TIME: '}</span>
+              <strong style={{ color: '#38BDF8' }}>{martianLmst || (isThai ? 'แอ่งเกล' : 'GALE CRATER')}</strong>
             </div>
 
             <div style={{
@@ -585,8 +592,8 @@ export default function MarsDashboard() {
               padding: '6px 14px', borderRadius: 3, fontFamily: 'var(--font-mono)', fontSize: 14,
               boxShadow: '0 4px 15px rgba(0,0,0,0.5)'
             }}>
-              <span style={{ color: '#94A3B8' }}>STATUS: </span>
-              <strong style={{ color: '#22C55E' }}>{summary?.status ?? 'NORMAL'}</strong>
+              <span style={{ color: '#94A3B8' }}>{isThai ? 'สถานะ: ' : 'STATUS: '}</span>
+              <strong style={{ color: '#22C55E' }}>{summary?.status ? (isThai && summary.status === 'NORMAL' ? 'ปกติ' : summary.status) : (isThai ? 'ปกติ' : 'NORMAL')}</strong>
             </div>
 
             <button
@@ -606,7 +613,7 @@ export default function MarsDashboard() {
               onMouseLeave={e => e.currentTarget.style.background = 'rgba(239,68,68,0.2)'}
             >
               <RefreshCw size={13} className={fetching ? 'animate-spin' : ''} />
-              {fetching ? 'SYNCING...' : 'SYNC PDS'}
+              {fetching ? (isThai ? 'กำลังซิงค์...' : 'SYNCING...') : (isThai ? 'ซิงค์ PDS' : 'SYNC PDS')}
             </button>
           </div>
         </div>
@@ -648,7 +655,7 @@ export default function MarsDashboard() {
             e.currentTarget.style.color = '#FCA5A5'
           }}
         >
-          <span>SCROLL TO MARS TELEMETRY & DATA</span>
+          <span>{isThai ? 'เลื่อนลงเพื่อดูข้อมูลโทรมาตรดาวอังคาร' : 'SCROLL TO MARS TELEMETRY & DATA'}</span>
           <ChevronDown size={14} />
         </button>
       </div>
@@ -677,17 +684,25 @@ export default function MarsDashboard() {
               color: isLight ? '#1A6DB5' : '#38BDF8', fontWeight: 700, textTransform: 'uppercase'
             }}>
               {activeTab === 'surface'
-                ? 'SECTION 02 // CURIOSITY GALE CRATER IN-SITU DOSIMETRY'
-                : 'SECTION 02 // MAVEN SOLAR ENERGETIC PARTICLE (SEP) ORBITER'}
+                ? (isThai ? 'หมวดที่ 02 // โทรมาตรปริมาณรังสีจริง ณ แอ่งเกล (CURIOSITY GALE CRATER)' : 'SECTION 02 // CURIOSITY GALE CRATER IN-SITU DOSIMETRY')
+                : (isThai ? 'หมวดที่ 02 // ยานโคจรตรวจวัดอนุภาคพลังงานสูงจากดวงอาทิตย์ (MAVEN SEP)' : 'SECTION 02 // MAVEN SOLAR ENERGETIC PARTICLE (SEP) ORBITER')}
             </span>
             <h2 style={{
               margin: '4px 0 0', fontSize: 'clamp(22px, 2.5vw, 30px)',
               fontWeight: 800, color: 'var(--text-h)', fontFamily: 'var(--font-sans)'
             }}>
               {activeTab === 'surface' ? (
-                <>Surface Radiation <span style={{ color: '#EF4444' }}>& Particle Analytics</span></>
+                isThai ? (
+                  <>รังสีพื้นผิว <span style={{ color: '#EF4444' }}>และการวิเคราะห์อนุภาค</span></>
+                ) : (
+                  <>Surface Radiation <span style={{ color: '#EF4444' }}>& Particle Analytics</span></>
+                )
               ) : (
-                <>Orbital Energetic Particles <span style={{ color: isLight ? '#0284C7' : '#38BDF8' }}>(MAVEN SEP)</span></>
+                isThai ? (
+                  <>อนุภาคพลังงานสูงในวงโคจร <span style={{ color: isLight ? '#0284C7' : '#38BDF8' }}>(MAVEN SEP)</span></>
+                ) : (
+                  <>Orbital Energetic Particles <span style={{ color: isLight ? '#0284C7' : '#38BDF8' }}>(MAVEN SEP)</span></>
+                )
               )}
             </h2>
           </div>
@@ -713,7 +728,7 @@ export default function MarsDashboard() {
             }}
           >
             <ArrowUp size={14} />
-            <span>SCROLL TO 3D MARS VIEW</span>
+            <span>{isThai ? 'กลับสู่มุมมอง 3 มิติ' : 'SCROLL TO 3D MARS VIEW'}</span>
           </button>
         </div>
 
@@ -753,7 +768,7 @@ export default function MarsDashboard() {
             }}
           >
             <Radio size={14} />
-            <span>Surface RAD (Curiosity)</span>
+            <span>{isThai ? 'รังสีพื้นผิว (Curiosity)' : 'Surface RAD (Curiosity)'}</span>
             <span style={{
               fontSize: 10,
               padding: '2px 6px',
@@ -762,7 +777,7 @@ export default function MarsDashboard() {
               color: activeTab === 'surface' ? '#FFF' : (isLight ? '#64748B' : '#94A3B8'),
               fontWeight: 700,
             }}>
-              GALE CRATER
+              {isThai ? 'แอ่งเกล' : 'GALE CRATER'}
             </span>
           </button>
 
@@ -789,7 +804,7 @@ export default function MarsDashboard() {
             }}
           >
             <Activity size={14} />
-            <span>Orbital Particles (MAVEN)</span>
+            <span>{isThai ? 'อนุภาคในวงโคจร (MAVEN)' : 'Orbital Particles (MAVEN)'}</span>
             <span style={{
               fontSize: 10,
               padding: '2px 6px',
@@ -798,7 +813,7 @@ export default function MarsDashboard() {
               color: activeTab === 'orbit' ? (isLight ? '#FFF' : '#04111D') : (isLight ? '#64748B' : '#94A3B8'),
               fontWeight: 700,
             }}>
-              ORBITER
+              {isThai ? 'ยานโคจร' : 'ORBITER'}
             </span>
           </button>
         </div>
@@ -816,12 +831,12 @@ export default function MarsDashboard() {
             }}>
               {/* Category Selector */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontFamily: 'var(--font-mono)', fontSize: 13 }}>
-                <span style={{ color: isLight ? '#475569' : '#94A3B8', fontWeight: 700 }}>CATEGORY:</span>
+                <span style={{ color: isLight ? '#475569' : '#94A3B8', fontWeight: 700 }}>{isThai ? 'หมวดหมู่:' : 'CATEGORY:'}</span>
                 {[
-                  { id: 'dosimetry', label: 'Absorbed Dosimetry', badge: 'TISSUE VS SI' },
-                  { id: 'all_detectors', label: '7-Channel Telescope', badge: 'A-F' },
-                  { id: 'counters', label: 'Trigger Counters', badge: 'L1 / L2' },
-                  { id: 'flux_pressure', label: 'Flux & Pressure Tide', badge: 'ATM' },
+                  { id: 'dosimetry', label: isThai ? 'ปริมาณรังสีดูดกลืน' : 'Absorbed Dosimetry', badge: isThai ? 'เนื้อเยื่อ vs ซิลิคอน' : 'TISSUE VS SI' },
+                  { id: 'all_detectors', label: isThai ? 'กล้องโทรทรรศน์ 7 แชนแนล' : '7-Channel Telescope', badge: 'A-F' },
+                  { id: 'counters', label: isThai ? 'ตัวนับทริกเกอร์' : 'Trigger Counters', badge: 'L1 / L2' },
+                  { id: 'flux_pressure', label: isThai ? 'ฟลักซ์และความกดอากาศ' : 'Flux & Pressure Tide', badge: 'ATM' },
                 ].map(cat => {
                   const isActive = selectedGraph === cat.id
                   return (

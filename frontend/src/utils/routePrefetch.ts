@@ -31,7 +31,12 @@ const routeLoaders: Record<string, () => Promise<any>> = {
   '/goes/wind': () => import('../pages/goes/SolarWind'),
   '/goes/suvi': () => import('../pages/goes/GoesSuvi'),
   '/custom-studio': () => import('../pages/studio/CustomStudio'),
+  '/events/jan-2026': () => import('../pages/events/SolarEvent'),
+  '/events/realtime': () => import('../pages/events/SolarEventRealtime'),
+  '/solar-event': () => import('../pages/events/SolarEvent'),
+  '/solar-event/realtime': () => import('../pages/events/SolarEventRealtime'),
 }
+
 
 const prefetched = new Set<string>()
 

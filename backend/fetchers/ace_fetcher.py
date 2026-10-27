@@ -359,49 +359,112 @@ def fetch_sis():
             
     return max(inserted_json, inserted_txt)
 
-def backfill_ace_gap(max_days: int = 7):
+_backfilled_dates_cache = set()
+_last_gap_check_time = 0
+
+def backfill_ace_gap(max_days: int = 7, force: bool = False):
     """
     Detects if there is a gap in ace_swepam (e.g. when PC was turned off).
-    If the latest recorded record is older than 15 minutes,
-    it automatically downloads high-cadence daily telemetry (1m SWEPAM/MAG, 5m EPAM/SIS)
+    Checks for:
+    1. Trailing gap: latest recorded record is older than 25 minutes.
+    2. Internal gaps: gaps > 30 minutes between consecutive points in the past max_days.
+    3. Low-count completed days: past days in range with fewer than 1000 records.
+    Automatically downloads high-cadence daily telemetry (1m SWEPAM/MAG, 5m EPAM/SIS)
     from NASA SOHOFTP for each missing day and backfills the database.
     """
+    global _last_gap_check_time, _backfilled_dates_cache
+    now = time.time()
+    # Check at most once every 5 minutes unless forced
+    if not force and (now - _last_gap_check_time < 300):
+        return
+
+    _last_gap_check_time = now
+    dates_to_backfill = set()
+    now_utc = datetime.now(timezone.utc)
+    today = now_utc.date()
+
     try:
         conn = get_conn()
         cur = conn.cursor()
+
+        # 1. Check for trailing gap or empty DB
         cur.execute("SELECT MAX(time_tag) FROM ace_swepam")
         res = cur.fetchone()
-        conn.close()
-        
-        now_utc = datetime.now(timezone.utc)
-        latest_time_tag = None
-        if res and res[0]:
-            t_str = str(res[0]).replace('Z', '').strip()
+        if not res or not res[0]:
+            print("[ACE Auto-Backfill] Database empty. Backfilling last 3 days from NASA SOHOFTP...")
+            for i in range(3):
+                dates_to_backfill.add(today - timedelta(days=i))
+        else:
+            t_str = str(res[0]).replace('Z', '').strip().replace('T', ' ')
             if '.' in t_str:
                 t_str = t_str.split('.')[0]
-            if 'T' in t_str:
-                t_str = t_str.replace('T', ' ')
             try:
                 latest_time_tag = datetime.strptime(t_str, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+                if now_utc - latest_time_tag > timedelta(minutes=25):
+                    d_cur = latest_time_tag.date()
+                    while d_cur <= today:
+                        dates_to_backfill.add(d_cur)
+                        d_cur += timedelta(days=1)
             except Exception as e:
-                print(f"[ACE Auto-Backfill] Failed to parse latest time_tag '{res[0]}': {e}")
-        
-        if latest_time_tag is None:
-            start_dt = (now_utc - timedelta(days=3)).replace(hour=0, minute=0, second=0, microsecond=0)
-            print(f"[ACE Auto-Backfill] Database empty. Backfilling last 3 days from NASA SOHOFTP...")
-        elif now_utc - latest_time_tag > timedelta(minutes=15):
-            gap_duration = now_utc - latest_time_tag
-            earliest_allowed = (now_utc - timedelta(days=max_days)).replace(hour=0, minute=0, second=0, microsecond=0)
-            start_dt = max(latest_time_tag - timedelta(hours=1), earliest_allowed).replace(hour=0, minute=0, second=0, microsecond=0)
-            print(f"[ACE Auto-Backfill] Gap detected of {gap_duration}. Auto-backfilling from {start_dt.strftime('%Y-%m-%d')} to {now_utc.strftime('%Y-%m-%d')} via SOHOFTP...")
-        else:
-            print("[ACE Auto-Backfill] Data is up-to-date (no gap). Skipping SOHOFTP backfill.")
+                print(f"[ACE Auto-Backfill] Parse error on latest time_tag: {e}")
+
+        # 2. Check for completed past days in range with low record count (< 1200 out of ~1440)
+        cur.execute("""
+            SELECT time_tag::date as d, count(*) 
+            FROM ace_swepam 
+            WHERE time_tag::timestamp >= CURRENT_DATE - INTERVAL '%s days'
+              AND time_tag::date < CURRENT_DATE
+            GROUP BY d;
+        """, (max_days,))
+        day_counts = {r[0]: r[1] for r in cur.fetchall()}
+        for i in range(1, max_days + 1):
+            past_date = today - timedelta(days=i)
+            cnt = day_counts.get(past_date, 0)
+            if cnt < 1200:
+                dates_to_backfill.add(past_date)
+
+        # 3. Check for internal gaps > 60 minutes in the past max_days (shutdowns create hours of missing data)
+        cur.execute("""
+            SELECT time_tag::date, lead_tag::date
+            FROM (
+                SELECT time_tag, LEAD(time_tag) OVER (ORDER BY time_tag ASC) as lead_tag
+                FROM ace_swepam
+                WHERE time_tag::timestamp >= NOW() - INTERVAL '%s days'
+            ) sub
+            WHERE lead_tag IS NOT NULL 
+              AND EXTRACT(EPOCH FROM (lead_tag::timestamp - time_tag::timestamp)) > 3600
+        """, (max_days,))
+        gap_rows = cur.fetchall()
+        for start_d, end_d in gap_rows:
+            d_iter = start_d
+            while d_iter <= end_d:
+                # If today or a day with low count, backfill
+                if d_iter == today or day_counts.get(d_iter, 0) < 1300:
+                    dates_to_backfill.add(d_iter)
+                d_iter += timedelta(days=1)
+
+        conn.close()
+
+        # Filter out dates already backfilled in this session (unless forced)
+        if not force:
+            dates_to_backfill = {d for d in dates_to_backfill if d not in _backfilled_dates_cache or d == today}
+
+        if not dates_to_backfill:
+            print("[ACE Auto-Backfill] ACE telemetry data is continuous and complete (no gaps detected).")
             return
 
+        sorted_dates = sorted(list(dates_to_backfill))
+        print(f"[ACE Auto-Backfill] Gap detected! Auto-backfilling {len(sorted_dates)} date(s) via NASA SOHOFTP: {[d.strftime('%Y-%m-%d') for d in sorted_dates]}")
         from backfill_ace_soho import backfill_date_range
-        backfill_date_range(start_dt, now_utc)
+        for d in sorted_dates:
+            d_start = datetime(d.year, d.month, d.day, 0, 0, 0)
+            d_end = datetime(d.year, d.month, d.day, 23, 59, 59)
+            backfill_date_range(d_start, d_end)
+            if d < today:
+                _backfilled_dates_cache.add(d)
+
     except Exception as e:
-        print(f"[ACE Auto-Backfill] Error: {e}")
+        print(f"[ACE Auto-Backfill] Error during gap detection: {e}")
 
 def fetch_all_ace():
     try:

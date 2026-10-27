@@ -54,15 +54,55 @@
     "loading": "Loading...",
     "error": "Error loading data",
     "refresh": "Refresh",
+    "fetching": "Fetching...",
     "live": "LIVE",
     "utc_time": "UTC Time",
     "search": "Search...",
     "no_data": "No Data Available"
   },
+  "toolbar": {
+    "custom": "CUSTOM",
+    "start_date": "Start Date",
+    "end_date": "End Date",
+    "apply": "Apply",
+    "reset": "Reset",
+    "cancel": "Cancel",
+    "loading_history": "LOADING HISTORICAL DATA..."
+  },
+  "export": {
+    "button": "EXPORT",
+    "fullscreen": "FULLSCREEN",
+    "options": "EXPORT OPTIONS",
+    "save_png": "Save Chart Image (.png)",
+    "save_png_desc": "Hi-Res 2x with Metadata Header",
+    "save_txt": "Save ASCII Data Table (.txt)",
+    "save_txt_desc": "Plain text with scientific header",
+    "save_csv": "Save Spreadsheet (.csv)",
+    "save_csv_desc": "Comma-separated values for Excel / Python",
+    "fetching_1m": "FETCHING 1-MIN DATA..."
+  },
+  "status": {
+    "normal": "NORMAL",
+    "watch": "WATCH",
+    "warning": "WARNING",
+    "alert": "ALERT",
+    "danger": "DANGER",
+    "offline": "OFFLINE",
+    "live": "LIVE"
+  },
+  "footer": {
+    "about_title": "About Space Weather Hub",
+    "about_desc": "Space Weather Hub is a comprehensive dashboard providing near real-time data about Astronomy, Space Weather, aurora, and related subjects. Our mission is to promote scientific awareness of space environment events onto the worldwide web.",
+    "sources_title": "Our Data Sources",
+    "more_info": "More info...",
+    "copyright": "All rights reserved",
+    "disclaimer": "Disclaimer",
+    "privacy": "Privacy Policy"
+  },
   "guide_tabs": {
-    "usage": "USAGE",
-    "impacts": "IMPACTS",
-    "details": "DETAILS",
-    "credits": "DATA SOURCES & CREDITS"
+    "usage": "01. USAGE & METRICS",
+    "impacts": "02. IMPACTS",
+    "details": "03. DETAILS",
+    "credits": "04. DATA SOURCES & CREDITS"
   }
 }

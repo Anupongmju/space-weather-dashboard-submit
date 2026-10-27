@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useTheme } from '../context/ThemeContext'
 
 interface Instrument {
@@ -21,7 +22,7 @@ interface Section {
   items: Instrument[]
 }
 
-const SECTIONS: Section[] = [
+const SECTIONS_EN: Section[] = [
   {
     id: 'ace',
     num: '01',
@@ -100,10 +101,92 @@ const SECTIONS: Section[] = [
   },
 ]
 
+const SECTIONS_TH: Section[] = [
+  {
+    id: 'ace',
+    num: '01',
+    title: 'ดาวเทียม ACE',
+    domain: 'จุดลากรานจ์ L1 · ห่างจากโลก 1.5 ล้าน กม.',
+    badge: 'ศูนย์วิทยาศาสตร์ L1',
+    desc: 'ลมสุริยะ สนามแม่เหล็ก และอนุภาคพลังงานสูง ณ จุด L1',
+    color: '#0284C7',
+    darkColor: '#38BDF8',
+    items: [
+      { name: 'ความเร็วและความหนาแน่นลมสุริยะ', tag: 'SWEPAM', desc: 'ความเร็ว ความหนาแน่น และอุณหภูมิลมสุริยะ', path: '/ace/swepam' },
+      { name: 'สนามแม่เหล็กระหว่างดาวเคราะห์', tag: 'MAG', desc: 'สนามแม่เหล็กระหว่างดาวเคราะห์ (IMF)', path: '/ace/mag' },
+      { name: 'อนุภาคพลังงานสูง', tag: 'EPAM', desc: 'อนุภาคพลังงานระดับต่ำจากดวงอาทิตย์', path: '/ace/epam' },
+      { name: 'สเปกโทรมีเตอร์ไอโซโทปสุริยะ', tag: 'SIS', desc: 'อนุภาคและไอโซโทปพลังงานสูงจากสุริยะ', path: '/ace/sis' },
+    ],
+  },
+  {
+    id: 'goes',
+    num: '02',
+    title: 'กลุ่มดาวเทียม GOES',
+    domain: 'วงโคจรค้างฟ้า · 35,786 กม.',
+    badge: 'NOAA SWPC',
+    desc: 'การปะทุของดวงอาทิตย์ พายุรังสี และสนามแม่เหล็กโลก',
+    color: '#059669',
+    darkColor: '#34D399',
+    items: [
+      { name: 'การแผ่รังสีเอ็กซ์สุริยะ', tag: 'XRS', desc: 'ฟลักซ์รังสีเอ็กซ์จากการปะทุของดวงอาทิตย์', path: '/goes/xray' },
+      { name: 'ฟลักซ์โปรตอนพลังงานสูง', tag: 'PRT', desc: 'พายุรังสีสุริยะ', path: '/goes/proton' },
+      { name: 'ฟลักซ์อิเล็กตรอนความเร็วสัมพัทธ์', tag: 'ELC', desc: 'ฟลักซ์อิเล็กตรอนที่ส่งผลต่อประจุยานอวกาศ', path: '/goes/electron' },
+      { name: 'เครื่องวัดสนามแม่เหล็กวงโคจรค้างฟ้า', tag: 'MAG', desc: 'สนามแม่เหล็กระดับวงโคจรค้างฟ้า', path: '/goes/mag' },
+      { name: 'ภาพถ่ายรังสีอัลตราไวโอเลตสุริยะ', tag: 'SUV', desc: 'ภาพถ่ายดวงอาทิตย์เต็มดวงแบบสด', path: '/goes/suvi' },
+    ],
+  },
+  {
+    id: 'ground',
+    num: '03',
+    title: 'สถานีสังเกตการณ์ภาคพื้นดิน',
+    domain: 'เครือข่ายสถานี NMDB ทั่วโลก และ SILSO',
+    badge: 'NMDB & SILSO',
+    desc: 'ระบบตรวจจับรังสีคอสมิกภาคพื้นและติดตามจุดมืดดวงอาทิตย์',
+    color: '#7C3AED',
+    darkColor: '#C084FC',
+    items: [
+      { name: 'เครื่องตรวจจับนิวตรอนหลากสถานี', tag: 'NM', desc: 'อัตราการนับรังสีคอสมิกทั่วโลก', path: '/cosmic/neutron' },
+      { name: 'แผนที่สถานีตรวจวัดนิวตรอนทั่วโลก', tag: 'MAP', desc: 'แผนที่สถานีตรวจจับทั่วโลก', path: '/cosmic/map' },
+      { name: 'จำนวนจุดมืดดวงอาทิตย์ (SILSO)', tag: 'SSN', desc: 'จำนวนจุดมืดและวัฏจักรสุริยะ', path: '/solar/sunspot' },
+      { name: 'สถานีรังสีคอสมิกมอว์สัน (แอนตาร์กติกา)', tag: 'MAW', desc: 'การตรวจวัดรังสีคอสมิกและความกดอากาศ ณ แอนตาร์กติกา', path: '/cosmic/maw' },
+    ],
+  },
+  {
+    id: 'moon',
+    num: '04',
+    title: 'วงโคจรดวงจันทร์',
+    domain: 'แบบจำลอง NASA SSCWeb และสนามแม่เหล็กโลก',
+    badge: 'วิถีวงโคจรดวงจันทร์',
+    desc: 'วิถีการโคจรของดวงจันทร์และสภาวะรังสี',
+    color: '#D97706',
+    darkColor: '#FBBF24',
+    items: [
+      { name: 'วงโคจรดวงจันทร์ (พิกัด GSE และสนามแม่เหล็กโลก)', tag: 'MOON', desc: 'วงโคจรดวงจันทร์และการตัดผ่านหางสนามแม่เหล็กโลก', path: '/moon' },
+      { name: 'รังสีเฮลิโอสเฟียร์และดวงจันทร์', tag: 'RAD', desc: 'สภาวะรังสีรอบดวงจันทร์และอวกาศห้วงลึก', path: '/radiation' },
+    ],
+  },
+  {
+    id: 'mars',
+    num: '05',
+    title: 'โทรมาตรดาวอังคาร',
+    domain: 'หลุมอุกกาบาตเกล · ยานคิวริออซิตี',
+    badge: 'พื้นผิวดาวอังคาร',
+    desc: 'โทรมาตรวัดรังสีบนพื้นผิวดาวอังคารจากยานสำรวจคิวริออซิตี',
+    color: '#DC2626',
+    darkColor: '#F87171',
+    items: [
+      { name: 'แดชบอร์ดรังสีดาวอังคาร', tag: 'MARS', desc: 'ระดับรังสีบนพื้นผิวดาวอังคารจากยานคิวริออซิตี', path: '/mars' },
+    ],
+  },
+]
+
 export default function CurrentConditions() {
   const navigate = useNavigate()
   const { theme } = useTheme()
+  const { i18n } = useTranslation()
   const isLight = theme === 'light'
+  const isThai = i18n.language.startsWith('th')
+  const sections = isThai ? SECTIONS_TH : SECTIONS_EN
 
   return (
     <div style={{
@@ -128,7 +211,7 @@ export default function CurrentConditions() {
           fontWeight: 700,
           marginBottom: 6,
         }}>
-          // OBSERVATIONAL TELEMETRY DIRECTORY
+          {isThai ? '// สารบบโทรมาตรการสังเกตการณ์' : '// OBSERVATIONAL TELEMETRY DIRECTORY'}
         </div>
         <h1 style={{
           fontFamily: "'Orbitron', var(--font-sans), monospace",
@@ -138,7 +221,7 @@ export default function CurrentConditions() {
           margin: 0,
           letterSpacing: '-0.3px',
         }}>
-          Current Conditions
+          {isThai ? 'สภาวะอวกาศปัจจุบัน' : 'Current Conditions'}
         </h1>
         <p style={{
           color: isLight ? '#64748B' : '#94A3B8',
@@ -146,13 +229,13 @@ export default function CurrentConditions() {
           margin: '6px 0 0',
           fontFamily: 'var(--font-sans)',
         }}>
-          Live space weather observation streams by platform.
+          {isThai ? 'สตรีมข้อมูลสังเกตการณ์สภาพอวกาศแบบเรียลไทม์จำแนกตามแพลตฟอร์ม' : 'Live space weather observation streams by platform.'}
         </p>
       </div>
 
       {/* Divided Sections */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 52 }}>
-        {SECTIONS.map((sec, idx) => {
+        {sections.map((sec, idx) => {
           const accentColor = isLight ? sec.color : sec.darkColor
           return (
             <section
@@ -236,7 +319,7 @@ export default function CurrentConditions() {
                     fontFamily: 'var(--font-mono)',
                     color: isLight ? '#64748B' : '#64748B',
                   }}>
-                    ({sec.items.length} {sec.items.length === 1 ? 'stream' : 'streams'})
+                    ({sec.items.length} {isThai ? 'สตรีม' : (sec.items.length === 1 ? 'stream' : 'streams')})
                   </span>
                 </div>
               </div>
@@ -346,11 +429,13 @@ export default function CurrentConditions() {
         color: isLight ? '#64748B' : '#64748B',
       }}>
         <div>
-          TELEMETRY NETWORKS: ACE (NASA) · GOES (NOAA) · NMDB GLOBAL · SILSO BELGIUM · NASA SSCWEB · MSL CURIOSITY
+          {isThai 
+            ? 'เครือข่ายโทรมาตร: ACE (NASA) · GOES (NOAA) · NMDB GLOBAL · SILSO BELGIUM · NASA SSCWEB · MSL CURIOSITY'
+            : 'TELEMETRY NETWORKS: ACE (NASA) · GOES (NOAA) · NMDB GLOBAL · SILSO BELGIUM · NASA SSCWEB · MSL CURIOSITY'}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#22C55E' }} />
-          <span>NARIT SPACE WEATHER MONITORING · 60s REFRESH</span>
+          <span>{isThai ? 'NARIT ระบบติดตามสภาพอวกาศ · อัปเดตทุก 60 วินาที' : 'NARIT SPACE WEATHER MONITORING · 60s REFRESH'}</span>
         </div>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { Download, Image as ImageIcon, FileText, FileSpreadsheet, ChevronDown, Loader2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useTheme } from '../../context/ThemeContext'
 import {
   ExportColumn,
@@ -28,6 +29,7 @@ export default function ExportChartMenu({
   fetchFullData,
   accentColor = '#0284C7'
 }: ExportChartMenuProps) {
+  const { t } = useTranslation()
   const { theme } = useTheme()
   const isLight = theme === 'light'
 
@@ -152,7 +154,7 @@ export default function ExportChartMenu({
         ) : (
           <>
             <Download size={13} />
-            <span>EXPORT</span>
+            <span>{t('export.button')}</span>
             <ChevronDown size={12} style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
           </>
         )}
@@ -192,7 +194,7 @@ export default function ExportChartMenu({
             borderBottom: isLight ? '1px solid #F1F5F9' : '1px solid rgba(255,255,255,0.07)',
             marginBottom: 4
           }}>
-            EXPORT OPTIONS
+            {t('export.options')}
           </div>
 
           {/* Option 1: Hi-Res PNG with Header */}
@@ -231,8 +233,8 @@ export default function ExportChartMenu({
               <ImageIcon size={14} />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontWeight: 700 }}>Save Chart Image (.png)</span>
-              <span style={{ fontSize: 10, color: isLight ? '#64748B' : '#94A3B8' }}>Hi-Res 2x with Metadata Header</span>
+              <span style={{ fontWeight: 700 }}>{t('export.save_png')}</span>
+              <span style={{ fontSize: 10, color: isLight ? '#64748B' : '#94A3B8' }}>{t('export.save_png_desc')}</span>
             </div>
           </button>
 
@@ -272,8 +274,8 @@ export default function ExportChartMenu({
               <FileText size={14} />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontWeight: 700 }}>Export Data Table (.txt)</span>
-              <span style={{ fontSize: 10, color: isLight ? '#64748B' : '#94A3B8' }}>Fixed-width Space Weather format</span>
+              <span style={{ fontWeight: 700 }}>{t('export.save_txt')}</span>
+              <span style={{ fontSize: 10, color: isLight ? '#64748B' : '#94A3B8' }}>{t('export.save_txt_desc')}</span>
             </div>
           </button>
 
@@ -313,8 +315,8 @@ export default function ExportChartMenu({
               <FileSpreadsheet size={14} />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontWeight: 700 }}>Export Spreadsheet (.csv)</span>
-              <span style={{ fontSize: 10, color: isLight ? '#64748B' : '#94A3B8' }}>Excel & Pandas compatible</span>
+              <span style={{ fontWeight: 700 }}>{t('export.save_csv')}</span>
+              <span style={{ fontSize: 10, color: isLight ? '#64748B' : '#94A3B8' }}>{t('export.save_csv_desc')}</span>
             </div>
           </button>
         </div>

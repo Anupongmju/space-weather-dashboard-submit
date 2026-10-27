@@ -31,6 +31,7 @@ import ExportChartMenu from '../../components/ui/ExportChartMenu'
 import { ExportColumn } from '../../utils/exportHelpers'
 import { useLineDrawing } from '../../hooks/useLineDrawing'
 import TrendLineOverlay, { buildMarkLines } from '../../components/ui/TrendLineOverlay'
+import { useTranslation } from 'react-i18next'
 import { formatPowerOf10, formatUTCTime } from '../../utils/formatters'
 import { useTheme } from '../../context/ThemeContext'
 import DateRangeToolbar, { TimeRange, TIME_LABELS } from '../../components/ui/DateRangeToolbar'
@@ -46,8 +47,6 @@ const PROTON_COLORS: Record<string, string> = {
   '>=500 MeV': '#C084FC', // Bright Purple
 }
 
-
-
 export interface StandardOverviewProps {
   activeView?: 'standard' | 'cosmic'
   onViewChange?: (view: 'standard' | 'cosmic') => void
@@ -56,15 +55,47 @@ export interface StandardOverviewProps {
 export default function StandardOverview({ activeView = 'standard', onViewChange }: StandardOverviewProps) {
   const { theme } = useTheme()
   const isLight = theme === 'light'
+  const { t, i18n } = useTranslation()
+  const isThai = i18n.language.startsWith('th')
   const chartRef = useRef<any>(null)
   const chartWrapperRef = useRef<HTMLDivElement>(null)
   const [isOverviewFs, setIsOverviewFs] = useState(false)
 
+  // Measure available height in fullscreen (especially portrait/vertical orientation)
+  const [fsHeight, setFsHeight] = useState<number>(() => {
+    if (typeof window === 'undefined') return 1200
+    const isPortrait = window.innerHeight > window.innerWidth
+    return isPortrait ? Math.max(880, window.innerHeight - 135) : Math.max(1200, window.innerHeight - 135)
+  })
+
+  useEffect(() => {
+    const updateFsHeight = () => {
+      const isPortrait = window.innerHeight > window.innerWidth
+      const h = isPortrait ? Math.max(880, window.innerHeight - 135) : Math.max(1200, window.innerHeight - 135)
+      setFsHeight(h)
+      if (chartRef.current) {
+        chartRef.current.getEchartsInstance?.()?.resize()
+      }
+    }
+    window.addEventListener('resize', updateFsHeight)
+    return () => window.removeEventListener('resize', updateFsHeight)
+  }, [])
+
   useEffect(() => {
     const handleFsChange = () => {
-      setIsOverviewFs(document.fullscreenElement === chartWrapperRef.current)
-      setTimeout(() => window.dispatchEvent(new Event('resize')), 50)
-      setTimeout(() => window.dispatchEvent(new Event('resize')), 200)
+      const isFs = document.fullscreenElement === chartWrapperRef.current
+      setIsOverviewFs(isFs)
+      const isPortrait = window.innerHeight > window.innerWidth
+      const h = isPortrait ? Math.max(880, window.innerHeight - 135) : Math.max(1200, window.innerHeight - 135)
+      setFsHeight(h)
+      setTimeout(() => {
+        window.dispatchEvent(new Event('resize'))
+        chartRef.current?.getEchartsInstance?.()?.resize()
+      }, 50)
+      setTimeout(() => {
+        window.dispatchEvent(new Event('resize'))
+        chartRef.current?.getEchartsInstance?.()?.resize()
+      }, 200)
     }
     document.addEventListener('fullscreenchange', handleFsChange)
     return () => document.removeEventListener('fullscreenchange', handleFsChange)
@@ -201,7 +232,12 @@ export default function StandardOverview({ activeView = 'standard', onViewChange
   }, [sopbData, sopoData])
 
   const integralProtonRaw = useMemo(() => {
-    return protonRaw.filter((r: any) => r.energy && r.energy.startsWith('>='))
+    return protonRaw.filter((r: any) => 
+      r.energy && 
+      r.energy.startsWith('>=') && 
+      !r.energy.includes('East') && 
+      !r.energy.includes('West')
+    )
   }, [protonRaw])
 
   const protonPivoted = useMemo(() => {
@@ -350,15 +386,32 @@ export default function StandardOverview({ activeView = 'standard', onViewChange
     return midnights
   }, [sharedTimeRange])
 
-  const GRIDS = [
-    { top: 40, left: 95, right: 85, height: 125 },
-    { top: 205, left: 95, right: 85, height: 125 },
-    { top: 370, left: 95, right: 85, height: 125 },
-    { top: 535, left: 95, right: 85, height: 120 },
-    { top: 695, left: 95, right: 85, height: 120 },
-    { top: 855, left: 95, right: 85, height: 130 },
-    { top: 1025, left: 95, right: 85, height: 130 },
-  ]
+  const effectiveChartHeight = isOverviewFs ? fsHeight : 1200
+
+  const GRIDS = useMemo(() => {
+    const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768
+    
+    // Dynamic top & bottom paddings based on chart height
+    const topPad = effectiveChartHeight > 1400 ? 46 : (effectiveChartHeight < 950 ? 30 : 38)
+    const bottomPad = effectiveChartHeight > 1400 ? 55 : (effectiveChartHeight < 950 ? 38 : 45)
+    
+    // Left & right margins (responsive for portrait / mobile)
+    const left = isNarrow ? 68 : 95
+    const right = isNarrow ? 25 : 85
+    
+    // Dynamic tier gap
+    const gap = effectiveChartHeight > 1600 ? 44 : (effectiveChartHeight > 1100 ? 36 : (effectiveChartHeight < 950 ? 18 : 26))
+    const totalGaps = 6 * gap
+    const available = effectiveChartHeight - topPad - bottomPad - totalGaps
+    const tierHeight = Math.max(55, Math.floor(available / 7))
+
+    return Array.from({ length: 7 }, (_, i) => ({
+      top: topPad + i * (tierHeight + gap),
+      left,
+      right,
+      height: tierHeight,
+    }))
+  }, [effectiveChartHeight])
 
   const axisLabelStyle = { color: isLight ? '#475569' : '#CBD5E1', fontSize: 13, fontFamily: 'monospace, sans-serif', fontWeight: 600 }
   const splitLineStyle = { show: true, lineStyle: { color: isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)', type: 'dashed' as const } }
@@ -478,6 +531,7 @@ export default function StandardOverview({ activeView = 'standard', onViewChange
   }
 
   const yAxisBase = (gi: number, name: string, color: string, type: 'value' | 'log' = 'value') => {
+    const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768
     const textColor = isLight ? (
       color === '#A5B4FC' ? '#4F46E5' :
       color === '#93C5FD' ? '#2563EB' :
@@ -493,11 +547,17 @@ export default function StandardOverview({ activeView = 'standard', onViewChange
       type,
       name,
       nameLocation: 'middle' as const,
-      nameGap: 55,
-      nameTextStyle: { color: textColor, fontSize: 13, fontFamily: 'sans-serif', fontWeight: 700 },
+      nameGap: isNarrow ? 44 : 55,
+      nameTextStyle: {
+        color: textColor,
+        fontSize: isNarrow ? 11 : 13,
+        fontFamily: 'sans-serif',
+        fontWeight: 700
+      },
       splitLine: splitLineStyle,
       axisLabel: {
         ...axisLabelStyle,
+        fontSize: isNarrow ? 10.5 : 13,
         color: isLight ? '#475569' : '#CBD5E1',
         ...(type === 'log' ? { formatter: formatPowerOf10 } : {}),
       },
@@ -635,15 +695,15 @@ export default function StandardOverview({ activeView = 'standard', onViewChange
     legend: [
       {
         show: true,
-        top: 847,
-        right: 80,
+        top: Math.max(10, GRIDS[5].top - (effectiveChartHeight > 1400 ? 16 : 12)),
+        right: (typeof window !== 'undefined' && window.innerWidth < 768) ? 30 : 80,
         icon: 'roundRect',
-        itemGap: 12,
+        itemGap: (typeof window !== 'undefined' && window.innerWidth < 768) ? 6 : 12,
         itemWidth: 10,
         itemHeight: 4,
         textStyle: {
           color: isLight ? '#475569' : '#CBD5E1',
-          fontSize: 13,
+          fontSize: (typeof window !== 'undefined' && window.innerWidth < 768) ? 10.5 : 13,
           fontFamily: 'var(--font-mono)',
           fontWeight: 600,
         },
@@ -651,15 +711,15 @@ export default function StandardOverview({ activeView = 'standard', onViewChange
       },
       {
         show: true,
-        top: 1017,
-        right: 80,
+        top: Math.max(10, GRIDS[6].top - (effectiveChartHeight > 1400 ? 16 : 12)),
+        right: (typeof window !== 'undefined' && window.innerWidth < 768) ? 30 : 80,
         icon: 'roundRect',
-        itemGap: 14,
+        itemGap: (typeof window !== 'undefined' && window.innerWidth < 768) ? 8 : 14,
         itemWidth: 10,
         itemHeight: 4,
         textStyle: {
           color: isLight ? '#475569' : '#CBD5E1',
-          fontSize: 13,
+          fontSize: (typeof window !== 'undefined' && window.innerWidth < 768) ? 10.5 : 13,
           fontFamily: 'var(--font-mono)',
           fontWeight: 600,
         },
@@ -854,7 +914,7 @@ export default function StandardOverview({ activeView = 'standard', onViewChange
                 transition: 'all 0.15s ease'
               }}
             >
-              <Globe size={13} /> STANDARD OVERVIEW
+              <Globe size={13} /> {isThai ? 'ภาพรวมมาตรฐาน' : 'STANDARD OVERVIEW'}
             </button>
             <button
               onClick={() => onViewChange('cosmic')}
@@ -875,7 +935,7 @@ export default function StandardOverview({ activeView = 'standard', onViewChange
                 transition: 'all 0.15s ease'
               }}
             >
-              <Satellite size={13} /> COSMIC & HELIOSPHERE (9-TIER)
+              <Satellite size={13} /> {isThai ? 'คอสมิกและเฮลิโอสเฟียร์ (9 ชั้น)' : 'COSMIC & HELIOSPHERE (9-TIER)'}
             </button>
             <Link
               to="/custom-studio"
@@ -901,7 +961,7 @@ export default function StandardOverview({ activeView = 'standard', onViewChange
                 e.currentTarget.style.background = isLight ? 'rgba(2, 132, 199, 0.08)' : 'rgba(56, 189, 248, 0.12)'
               }}
             >
-              <BarChart3 size={13} /> CUSTOM STUDIO 📊
+              <BarChart3 size={13} /> {isThai ? 'สตูดิโอกำหนดเอง 📊' : 'CUSTOM STUDIO 📊'}
             </Link>
           </div>
         )}
@@ -926,17 +986,23 @@ export default function StandardOverview({ activeView = 'standard', onViewChange
               margin: 0,
               letterSpacing: -0.5
             }}>
-              SPACE WEATHER OVERVIEW
+              {isThai ? (
+                <>ภาพรวม <span style={{ color: isLight ? '#4F46E5' : '#818CF8' }}>สภาพอวกาศ</span></>
+              ) : (
+                'SPACE WEATHER OVERVIEW'
+              )}
             </h1>
             <p style={{ color: isLight ? '#475569' : '#CBD5E1', fontSize: 13, margin: '6px 0 0', fontFamily: 'var(--font-mono)' }}>
-              Synchronized 7-Tier Analytics: Cosmic Ray · Polar Ratio · Magnetic Field · Solar Wind · Proton Flux · X-Ray Flux
+              {isThai
+                ? 'การวิเคราะห์ 7 ระดับประสานเวลา: รังสีคอสมิก · อัตราส่วนขั้วโลก · สนามแม่เหล็ก · ลมสุริยะ · ฟลักซ์โปรตอน · ฟลักซ์รังสีเอกซ์'
+                : 'Synchronized 7-Tier Analytics: Cosmic Ray · Polar Ratio · Magnetic Field · Solar Wind · Proton Flux · X-Ray Flux'}
             </p>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             {panLoading && (
               <span style={{ fontSize: 14, color: '#818CF8', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-                ◀ LOADING HISTORICAL DATA...
+                {isThai ? '◀ กำลังโหลดข้อมูลย้อนหลัง...' : '◀ LOADING HISTORICAL DATA...'}
               </span>
             )}
             {/* ── Trend Line Toolbar ── */}
@@ -946,12 +1012,14 @@ export default function StandardOverview({ activeView = 'standard', onViewChange
                   fontSize: 13, fontFamily: 'var(--font-mono)', color: pendingP1 ? '#FBBF24' : '#A78BFA',
                   fontWeight: 600, letterSpacing: 0.3,
                 }}>
-                  {pendingP1 ? '● P1 SET — CLICK P2' : '○ CLICK P1 ON ANY CHART'}
+                  {pendingP1
+                    ? (isThai ? '● กำหนดจุด P1 แล้ว — คลิกจุด P2' : '● P1 SET — CLICK P2')
+                    : (isThai ? '○ คลิกจุด P1 บนกราฟใดก็ได้' : '○ CLICK P1 ON ANY CHART')}
                 </span>
               )}
               <button
                 onClick={toggleDrawingMode}
-                title="วาดเส้น trend line: คลิก P1 → คลิก P2"
+                title={isThai ? 'วาดเส้นแนวโน้ม: คลิก P1 → คลิก P2' : 'Draw trend line: Click P1 → Click P2'}
                 style={{
                   padding: '4px 10px',
                   background: drawingMode
@@ -964,7 +1032,9 @@ export default function StandardOverview({ activeView = 'standard', onViewChange
                   transition: 'all 0.2s', borderRadius: 4,
                 }}
               >
-                {drawingMode ? '╱ DRAWING ON' : '╱ DRAW LINE'}
+                {drawingMode
+                  ? (isThai ? '╱ โหมดวาดเส้น: เปิด' : '╱ DRAWING ON')
+                  : (isThai ? '╱ วาดเส้นแนวโน้ม' : '╱ DRAW LINE')}
               </button>
               {lines.length > 0 && (
                 <button
@@ -976,7 +1046,7 @@ export default function StandardOverview({ activeView = 'standard', onViewChange
                     cursor: 'pointer', letterSpacing: 0.5, borderRadius: 4,
                   }}
                 >
-                  CLEAR ({lines.length})
+                  {isThai ? `ล้างเส้น (${lines.length})` : `CLEAR (${lines.length})`}
                 </button>
               )}
             </div>
@@ -1000,7 +1070,7 @@ export default function StandardOverview({ activeView = 'standard', onViewChange
               }}
             >
               <RefreshCw size={13} style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }} />
-              {loading ? 'SYNCING...' : 'REFRESH'}
+              {loading ? (isThai ? 'กำลังซิงค์...' : 'SYNCING...') : (isThai ? 'รีเฟรช' : 'REFRESH')}
             </button>
             <StatusBadge status={ouluData.length > 0 || magData.length > 0 ? 'normal' : (loading ? 'info' : 'offline')} />
           </div>
@@ -1029,7 +1099,7 @@ export default function StandardOverview({ activeView = 'standard', onViewChange
 
           <button
             onClick={toggleOverviewFs}
-            title={isOverviewFs ? 'Exit Full Screen (ESC)' : 'Full Screen (F11 style)'}
+            title={isOverviewFs ? (isThai ? 'ออกจากโหมดเต็มจอ (ESC)' : 'Exit Full Screen (ESC)') : (isThai ? 'โหมดเต็มจอ' : 'Full Screen (F11 style)')}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -1055,7 +1125,7 @@ export default function StandardOverview({ activeView = 'standard', onViewChange
             }}
           >
             <Maximize2 size={13} />
-            <span>FULLSCREEN</span>
+            <span>{isThai ? 'เต็มจอ' : 'FULLSCREEN'}</span>
           </button>
 
           <ExportChartMenu
@@ -1106,11 +1176,11 @@ export default function StandardOverview({ activeView = 'standard', onViewChange
                 subtitle="Synchronized Real-Time Analysis: ACE Mag, Solar Wind, GOES Protons & X-Ray, Cosmic Rays"
                 accentColor="#818CF8"
               >
-                <div style={{ width: '100%', minHeight: 1200, position: 'relative', paddingRight: 6 }}>
+                <div style={{ width: '100%', height: effectiveChartHeight, minHeight: effectiveChartHeight, position: 'relative', paddingRight: 6 }}>
                   <ReactECharts
                     ref={chartRef}
                     option={option}
-                    style={{ height: 1200, width: '100%' }}
+                    style={{ height: effectiveChartHeight, width: '100%' }}
                     notMerge={true}
                     lazyUpdate={false}
                     onChartReady={onChartReady}
@@ -1204,10 +1274,10 @@ export default function StandardOverview({ activeView = 'standard', onViewChange
             onTabChange={setActiveGuideTab}
             accentColor="#818CF8"
             tabs={[
-              { id: 'usage', label: '01. USAGE (การใช้งาน)' },
-              { id: 'impacts', label: '02. IMPACTS (ผลกระทบ)' },
-              { id: 'details', label: '03. DETAILS (ข้อมูลอุปกรณ์)' },
-              { id: 'credits', label: '04. DATA SOURCE & CREDITS (แหล่งข้อมูล)' }
+              { id: 'usage', label: t('guide_tabs.usage') },
+              { id: 'impacts', label: t('guide_tabs.impacts') },
+              { id: 'details', label: t('guide_tabs.details') },
+              { id: 'credits', label: t('guide_tabs.credits') }
             ]}
           >
             {activeGuideTab === 'usage' && (

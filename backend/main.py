@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.openapi.docs import get_swagger_ui_html
 from database import init_db
-from routers import ace, goes, cosmic, maw, psnm, news, enlil, archive_ace, radiation, sunspot, mars, moon, geomag
+from routers import ace, goes, cosmic, maw, psnm, news, enlil, archive_ace, radiation, sunspot, mars, moon, geomag, events, solar_event
 from scheduler import start_scheduler
  
 @asynccontextmanager
@@ -52,6 +52,8 @@ app.include_router(sunspot.router)
 app.include_router(mars.router)
 app.include_router(moon.router)
 app.include_router(geomag.router)
+app.include_router(events.router)
+app.include_router(solar_event.router)
 
 @app.get("/")
 def root():
