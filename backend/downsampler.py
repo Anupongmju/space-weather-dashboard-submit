@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
-from database import get_conn
+from database import get_conn, bulk_upsert, is_sqlite_backend
 
 ALLOWED_BUCKET_MINUTES = (5, 10, 15, 20, 30, 60)
 
@@ -193,6 +193,211 @@ def _bucket_ts_sql(bucket_minutes: int, col_ref: str = "time_tag") -> str:
 
 def _valid_ts_filter(col_ref: str = "time_tag") -> str:
     return rf"{col_ref} ~ '^\d{{4}}-\d{{2}}-\d{{2}}[T ]\d{{2}}:\d{{2}}:\d{{2}}'"
+
+
+def _sqlite_bucket_tag_sql(time_format: str, bucket_minutes: int) -> str:
+    sep = "T" if time_format == FMT_ISO_Z else " "
+    suffix = "Z" if time_format in (FMT_ISO_Z, FMT_SPACE_Z) else ""
+    if bucket_minutes == 60:
+        return f"substr(time_tag, 1, 10) || '{sep}' || substr(time_tag, 12, 2) || ':00:00{suffix}'"
+    return (
+        f"substr(time_tag, 1, 10) || '{sep}' || substr(time_tag, 12, 2) || ':' || "
+        f"printf('%02d', (CAST(substr(time_tag, 15, 2) AS INTEGER) / {bucket_minutes}) * {bucket_minutes}) "
+        f"|| ':00{suffix}'"
+    )
+
+
+def _sqlite_valid_ts_filter() -> str:
+    return "length(time_tag) >= 19 AND substr(time_tag, 5, 1) = '-' AND substr(time_tag, 8, 1) = '-'"
+
+
+def _downsample_single_table_sqlite(
+    spec: TableDownsampleSpec,
+    cutoff_dt: datetime,
+    bucket_minutes: int,
+    retention_dt: Optional[datetime],
+    dry_run: bool,
+) -> Dict[str, Any]:
+    """
+    Stateless-safe downsampling for Cloudflare D1 and SQLite:
+    1) Compute averaged bucket rows for buckets older than cutoff_dt that need compaction.
+    2) Upsert the averaged boundary rows (HH:00:00 / bucket start).
+    3) Delete all non-boundary raw rows older than cutoff_dt in one query.
+    """
+    cutoff_tag = cutoff_dt.strftime(ISO_PY_FORMATS[spec.time_format])
+    retention_tag = retention_dt.strftime(ISO_PY_FORMATS[spec.time_format]) if retention_dt else None
+
+    bucket_tag_expr = _sqlite_bucket_tag_sql(spec.time_format, bucket_minutes)
+    valid_ts = _sqlite_valid_ts_filter()
+    pk_cols = ["time_tag", *spec.group_cols]
+    group_by_cols = ["bucket_tag", *spec.group_cols]
+
+    agg_select_parts: List[str] = ["bucket_tag AS time_tag"]
+    target_cols: List[str] = ["time_tag"]
+
+    for col in spec.group_cols:
+        agg_select_parts.append(col)
+        target_cols.append(col)
+
+    if spec.has_ydhm_cols:
+        bucket_iso_expr = "replace(substr(bucket_tag, 1, 19), 'T', ' ')"
+        agg_select_parts.extend([
+            f"CAST(strftime('%Y', {bucket_iso_expr}) AS INTEGER) AS year",
+            f"CAST(strftime('%j', {bucket_iso_expr}) AS INTEGER) AS doy",
+            f"CAST(strftime('%H', {bucket_iso_expr}) AS INTEGER) AS hour",
+            f"CAST(strftime('%M', {bucket_iso_expr}) AS INTEGER) AS minute",
+        ])
+        target_cols.extend(["year", "doy", "hour", "minute"])
+
+    for col in spec.avg_cols:
+        agg_select_parts.append(f"AVG({col}) AS {col}")
+        target_cols.append(col)
+
+    for col in spec.max_cols:
+        agg_select_parts.append(f"MAX({col}) AS {col}")
+        target_cols.append(col)
+
+    for col in spec.bool_or_cols:
+        agg_select_parts.append(f"MAX({col}) AS {col}")
+        target_cols.append(col)
+
+    non_pk_cols = [c for c in target_cols if c not in pk_cols]
+    update_set = ", ".join(f"{c} = EXCLUDED.{c}" for c in non_pk_cols)
+    pk_list = ", ".join(pk_cols)
+    col_list = ", ".join(target_cols)
+    needs_compaction_having = "HAVING COUNT(*) > 1 OR MIN(time_tag) <> bucket_tag"
+
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = %s",
+            (spec.table,),
+        )
+        if cur.fetchone() is None:
+            return {"table": spec.table, "status": "skipped_missing"}
+
+        retention_deleted = 0
+        if retention_tag:
+            if dry_run:
+                cur.execute(
+                    f"SELECT COUNT(*) FROM {spec.table} WHERE time_tag < %s",
+                    (retention_tag,),
+                )
+                retention_deleted = cur.fetchone()[0]
+            else:
+                cur.execute(
+                    f"DELETE FROM {spec.table} WHERE time_tag < %s",
+                    (retention_tag,),
+                )
+                retention_deleted = cur.rowcount
+
+        extra_lower_bound = " AND time_tag >= %s" if (dry_run and retention_tag) else ""
+        params = [cutoff_tag]
+        if dry_run and retention_tag:
+            params.append(retention_tag)
+
+        if dry_run:
+            cur.execute(
+                f"""
+                WITH base AS (
+                    SELECT
+                        time_tag,
+                        {", ".join(spec.group_cols) + "," if spec.group_cols else ""}
+                        {bucket_tag_expr} AS bucket_tag
+                    FROM {spec.table}
+                    WHERE time_tag < %s{extra_lower_bound}
+                      AND {valid_ts}
+                ),
+                grouped AS (
+                    SELECT {", ".join(group_by_cols)}, COUNT(*) AS raw_cnt
+                    FROM base
+                    GROUP BY {", ".join(group_by_cols)}
+                    {needs_compaction_having}
+                )
+                SELECT COALESCE(SUM(raw_cnt), 0), COUNT(*)
+                FROM grouped
+                """,
+                tuple(params),
+            )
+            raw_rows, bucket_rows = cur.fetchone()
+            return {
+                "table": spec.table,
+                "status": "dry_run",
+                "cutoff_tag": cutoff_tag,
+                "raw_rows_to_compact": int(raw_rows or 0),
+                "resulting_buckets": int(bucket_rows or 0),
+                "net_rows_saved": int((raw_rows or 0) - (bucket_rows or 0)),
+                "retention_rows_to_delete": int(retention_deleted),
+            }
+
+        cur.execute(
+            f"""
+            WITH base AS (
+                SELECT *, {bucket_tag_expr} AS bucket_tag
+                FROM {spec.table}
+                WHERE time_tag < %s
+                  AND {valid_ts}
+            )
+            SELECT {", ".join(agg_select_parts)}, COUNT(*) AS _raw_cnt
+            FROM base
+            GROUP BY {", ".join(group_by_cols)}
+            {needs_compaction_having}
+            """,
+            (cutoff_tag,),
+        )
+        rows = cur.fetchall()
+        if not rows:
+            conn.commit()
+            return {
+                "table": spec.table,
+                "status": "up_to_date",
+                "cutoff_tag": cutoff_tag,
+                "raw_rows_compacted": 0,
+                "bucket_rows_written": 0,
+                "net_rows_saved": 0,
+                "retention_rows_deleted": int(retention_deleted),
+            }
+
+        raw_rows_compacted = sum(int(r[-1]) for r in rows)
+        upsert_rows = [tuple(r[:-1]) for r in rows]
+
+        bulk_upsert(
+            cur,
+            f"""
+            INSERT INTO {spec.table} ({col_list})
+            VALUES %s
+            ON CONFLICT ({pk_list}) DO UPDATE SET {update_set}
+            """,
+            upsert_rows,
+        )
+
+        cur.execute(
+            f"""
+            DELETE FROM {spec.table}
+            WHERE time_tag < %s
+              AND {valid_ts}
+              AND time_tag <> {bucket_tag_expr}
+            """,
+            (cutoff_tag,),
+        )
+        deleted_sub_rows = max(cur.rowcount, 0)
+        conn.commit()
+
+        return {
+            "table": spec.table,
+            "status": "compacted",
+            "cutoff_tag": cutoff_tag,
+            "raw_rows_compacted": int(raw_rows_compacted),
+            "bucket_rows_written": len(upsert_rows),
+            "net_rows_saved": int(deleted_sub_rows),
+            "retention_rows_deleted": int(retention_deleted),
+        }
+    except Exception as e:
+        conn.rollback()
+        return {"table": spec.table, "status": "error", "error": str(e)}
+    finally:
+        conn.close()
 
 
 def _downsample_single_table(
@@ -455,8 +660,10 @@ def run_downsampling(
     total_saved = 0
     total_retention_deleted = 0
 
+    sqlite_mode = is_sqlite_backend()
     for spec in DOWNSAMPLE_SPECS:
-        res = _downsample_single_table(
+        fn = _downsample_single_table_sqlite if sqlite_mode else _downsample_single_table
+        res = fn(
             spec=spec,
             cutoff_dt=cutoff_dt,
             bucket_minutes=eff_bucket,
@@ -471,7 +678,7 @@ def run_downsampling(
             res.get("retention_rows_deleted", res.get("retention_rows_to_delete", 0))
         )
 
-    if not dry_run and modified_tables:
+    if not dry_run and modified_tables and not sqlite_mode:
         _vacuum_tables(modified_tables)
 
     summary = {

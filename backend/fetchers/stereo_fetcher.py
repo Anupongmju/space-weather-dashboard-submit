@@ -1,8 +1,7 @@
 import httpx
 import re
 from datetime import datetime, timedelta, timezone
-from database import get_conn
-from psycopg2.extras import execute_values  # type: ignore
+from database import get_conn, bulk_upsert
 
 BASE_URL = "http://www2.physik.uni-kiel.de/stereo/data/sept/level2/ahead/1min/"
 
@@ -90,7 +89,7 @@ def fetch_stereo_particles(recent_days=10):
         conn = get_conn()
         try:
             cur = conn.cursor()
-            execute_values(cur, """
+            bulk_upsert(cur, """
                 INSERT INTO stereo_particles 
                 (time_tag, ele_b02, ele_b05, ele_b10, ele_b15, pro_b02, pro_b05, pro_b10, pro_b15)
                 VALUES %s

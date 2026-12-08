@@ -2,7 +2,7 @@ from fastapi import APIRouter
 from typing import Optional
 import datetime
 import psycopg2.extras  # type: ignore
-from database import get_conn
+from database import get_conn, compute_cutoff_tag
 from fetchers.mars_rad_fetcher import fetch_mars_rad, utc_to_sol
 
 router = APIRouter(prefix="/mars", tags=["Mars Environment & RAD"])
@@ -51,16 +51,15 @@ def get_mars_rad(limit: int = 1440, start_date: Optional[str] = None, end_date: 
             (s, e)
         )
 
-    # By default, return time-filtered latest rows using CTE index scan
+    max_rows = query("SELECT MAX(time_tag) as max_t FROM mars_rad_doserates")
+    if not max_rows or not max_rows[0].get("max_t"):
+        return []
+    cutoff_t = compute_cutoff_tag(max_rows[0]["max_t"], limit)
     return query(
-        """WITH cutoff AS (
-            SELECT to_char(MAX(time_tag)::timestamp - (%s || ' minutes')::interval, 'YYYY-MM-DD HH24:MI:SS') as t
-            FROM mars_rad_doserates
-        )
-        SELECT mars_rad_doserates.* FROM mars_rad_doserates, cutoff
-        WHERE time_tag >= cutoff.t
+        """SELECT * FROM mars_rad_doserates
+        WHERE time_tag >= %s
         ORDER BY time_tag ASC""",
-        (limit,)
+        (cutoff_t,)
     )
 
 @router.get("/summary")

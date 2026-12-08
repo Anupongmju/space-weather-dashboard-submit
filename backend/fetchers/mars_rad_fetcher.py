@@ -5,8 +5,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import httpx
 import re
 from datetime import datetime, timedelta, timezone
-from database import get_conn
-from psycopg2.extras import execute_values  # type: ignore
+from database import get_conn, bulk_upsert
 
 PDS_BASE_URL = "https://pds-ppi.igpp.ucla.edu/data/MSL-M-RAD-3-RDR-V1.0/DATA/"
 
@@ -282,7 +281,7 @@ def fetch_mars_rad():
         conn = get_conn()
         try:
             cur = conn.cursor()
-            execute_values(cur, """
+            bulk_upsert(cur, """
                 INSERT INTO mars_rad_doserates (
                     time_tag, sol, dose_rate_silicon, dose_rate_plastic,
                     dose_a1, dose_a2, dose_b, dose_c, dose_d, dose_e, dose_f,

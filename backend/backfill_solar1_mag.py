@@ -6,12 +6,11 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta
 import httpx
 import netCDF4 as nc  # type: ignore
-from psycopg2.extras import execute_values  # type: ignore
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(BASE_DIR)
 
-from database import get_conn
+from database import get_conn, bulk_upsert
 
 NOAA_ARCHIVE_BASE = "https://archive.data.noaa.gov/satellite-spaceweather"
 
@@ -134,7 +133,7 @@ def backfill_solar1_mag(start_date: datetime, end_date: datetime):
                             bz_gse = EXCLUDED.bz_gse,
                             active = EXCLUDED.active
                     """
-                    execute_values(cur, insert_sql, records, page_size=2000)
+                    bulk_upsert(cur, insert_sql, records, page_size=2000)
                     conn.commit()
                     print(f"  [OK] Inserted/Updated {len(records)} rows for {current.strftime('%Y-%m-%d')}")
                     total_inserted += len(records)

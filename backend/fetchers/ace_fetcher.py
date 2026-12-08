@@ -1,8 +1,7 @@
 import httpx
 import time
 from datetime import datetime, timezone, timedelta
-from database import get_conn
-from psycopg2.extras import execute_values  # type: ignore
+from database import get_conn, bulk_upsert
 
 BASE_JSON = "https://services.swpc.noaa.gov/json/ace"
 BASE_TXT = "https://services.swpc.noaa.gov/text"
@@ -35,7 +34,7 @@ def fetch_swepam():
                 conn = get_conn()
                 try:
                     cur = conn.cursor()
-                    execute_values(cur, """
+                    bulk_upsert(cur, """
                         INSERT INTO ace_swepam (time_tag,proton_density,bulk_speed,ion_temp,status)
                         VALUES %s
                         ON CONFLICT (time_tag) DO UPDATE SET
@@ -81,7 +80,7 @@ def fetch_swepam():
                     try:
                         cur = conn.cursor()
                         # DO NOTHING on conflict to prevent 1-hour data from overwriting 1-min data
-                        execute_values(cur, """
+                        bulk_upsert(cur, """
                             INSERT INTO ace_swepam (time_tag,proton_density,bulk_speed,ion_temp,status)
                             VALUES %s
                             ON CONFLICT (time_tag) DO NOTHING
@@ -124,7 +123,7 @@ def fetch_mag():
                 conn = get_conn()
                 try:
                     cur = conn.cursor()
-                    execute_values(cur, """
+                    bulk_upsert(cur, """
                         INSERT INTO ace_mag (time_tag,bx,by,bz,bt,lat,lon,status)
                         VALUES %s
                         ON CONFLICT (time_tag) DO UPDATE SET
@@ -171,7 +170,7 @@ def fetch_mag():
                     conn = get_conn()
                     try:
                         cur = conn.cursor()
-                        execute_values(cur, """
+                        bulk_upsert(cur, """
                             INSERT INTO ace_mag (time_tag,bx,by,bz,bt,lat,lon,status)
                             VALUES %s
                             ON CONFLICT (time_tag) DO NOTHING
@@ -217,7 +216,7 @@ def fetch_epam():
                 conn = get_conn()
                 try:
                     cur = conn.cursor()
-                    execute_values(cur, """
+                    bulk_upsert(cur, """
                         INSERT INTO ace_epam (time_tag,e38_53,e175_315,p47_65,p112_187,p310_580,p761_1220,status)
                         VALUES %s
                         ON CONFLICT (time_tag) DO UPDATE SET
@@ -258,7 +257,7 @@ def fetch_epam():
                 conn = get_conn()
                 try:
                     cur = conn.cursor()
-                    execute_values(cur, """
+                    bulk_upsert(cur, """
                         INSERT INTO ace_epam (time_tag,e38_53,e175_315,p47_65,p112_187,p310_580,p761_1220,status)
                         VALUES %s
                         ON CONFLICT (time_tag) DO UPDATE SET
@@ -301,7 +300,7 @@ def fetch_sis():
                 conn = get_conn()
                 try:
                     cur = conn.cursor()
-                    execute_values(cur, """
+                    bulk_upsert(cur, """
                         INSERT INTO ace_sis (time_tag,p10,p30,status)
                         VALUES %s
                         ON CONFLICT (time_tag) DO UPDATE SET
@@ -341,7 +340,7 @@ def fetch_sis():
                 conn = get_conn()
                 try:
                     cur = conn.cursor()
-                    execute_values(cur, """
+                    bulk_upsert(cur, """
                         INSERT INTO ace_sis (time_tag,p10,p30,status)
                         VALUES %s
                         ON CONFLICT (time_tag) DO UPDATE SET
@@ -409,14 +408,20 @@ def backfill_ace_gap(max_days: int = 7, force: bool = False):
                 print(f"[ACE Auto-Backfill] Parse error on latest time_tag: {e}")
 
         # 2. Check for completed past days in range with low record count (< 1200 out of ~1440)
+        start_day_str = (today - timedelta(days=max_days)).strftime("%Y-%m-%d")
+        today_str = today.strftime("%Y-%m-%d")
         cur.execute("""
-            SELECT time_tag::date as d, count(*) 
-            FROM ace_swepam 
-            WHERE time_tag::timestamp >= CURRENT_DATE - INTERVAL '%s days'
-              AND time_tag::date < CURRENT_DATE
-            GROUP BY d;
-        """, (max_days,))
-        day_counts = {r[0]: r[1] for r in cur.fetchall()}
+            SELECT SUBSTR(time_tag, 1, 10) as d, COUNT(*)
+            FROM ace_swepam
+            WHERE time_tag >= %s
+              AND SUBSTR(time_tag, 1, 10) < %s
+            GROUP BY d
+        """, (f"{start_day_str} 00:00:00", today_str))
+        day_counts = {
+            datetime.strptime(str(r[0])[:10], "%Y-%m-%d").date(): r[1]
+            for r in cur.fetchall()
+            if r[0]
+        }
         for i in range(1, max_days + 1):
             past_date = today - timedelta(days=i)
             cnt = day_counts.get(past_date, 0)
@@ -424,24 +429,28 @@ def backfill_ace_gap(max_days: int = 7, force: bool = False):
                 dates_to_backfill.add(past_date)
 
         # 3. Check for internal gaps > 60 minutes in the past max_days (shutdowns create hours of missing data)
+        cutoff_str = (now_utc - timedelta(days=max_days)).strftime("%Y-%m-%d %H:%M:%S")
         cur.execute("""
-            SELECT time_tag::date, lead_tag::date
-            FROM (
-                SELECT time_tag, LEAD(time_tag) OVER (ORDER BY time_tag ASC) as lead_tag
-                FROM ace_swepam
-                WHERE time_tag::timestamp >= NOW() - INTERVAL '%s days'
-            ) sub
-            WHERE lead_tag IS NOT NULL 
-              AND EXTRACT(EPOCH FROM (lead_tag::timestamp - time_tag::timestamp)) > 3600
-        """, (max_days,))
-        gap_rows = cur.fetchall()
-        for start_d, end_d in gap_rows:
-            d_iter = start_d
-            while d_iter <= end_d:
-                # If today or a day with low count, backfill
-                if d_iter == today or day_counts.get(d_iter, 0) < 1300:
-                    dates_to_backfill.add(d_iter)
-                d_iter += timedelta(days=1)
+            SELECT time_tag
+            FROM ace_swepam
+            WHERE time_tag >= %s
+            ORDER BY time_tag ASC
+        """, (cutoff_str,))
+        prev_dt = None
+        for (raw_tag,) in cur.fetchall():
+            try:
+                clean = str(raw_tag).replace('T', ' ').rstrip('Z').split('.')[0]
+                cur_dt = datetime.strptime(clean, "%Y-%m-%d %H:%M:%S")
+            except Exception:
+                continue
+            if prev_dt is not None and (cur_dt - prev_dt).total_seconds() > 3600:
+                d_iter = prev_dt.date()
+                end_d = cur_dt.date()
+                while d_iter <= end_d:
+                    if d_iter == today or day_counts.get(d_iter, 0) < 1300:
+                        dates_to_backfill.add(d_iter)
+                    d_iter += timedelta(days=1)
+            prev_dt = cur_dt
 
         conn.close()
 

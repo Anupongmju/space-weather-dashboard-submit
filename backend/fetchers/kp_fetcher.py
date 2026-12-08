@@ -1,6 +1,5 @@
 import httpx
-from database import get_conn
-from psycopg2.extras import execute_values  # type: ignore
+from database import get_conn, bulk_upsert
 
 NOAA_KP_URL = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json"
 
@@ -68,7 +67,7 @@ def fetch_kp_index():
     conn = get_conn()
     try:
         cur = conn.cursor()
-        execute_values(
+        bulk_upsert(
             cur,
             """
             INSERT INTO noaa_kp_index (time_tag, kp, a_running, station_count)

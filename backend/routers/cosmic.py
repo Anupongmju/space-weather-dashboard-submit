@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 from typing import Optional
-from database import get_conn
+from database import get_conn, compute_cutoff_tag
 from fetchers.cosmic_fetcher import fetch_neutron, fetch_all_cosmic
 import psycopg2.extras
 
@@ -67,19 +67,21 @@ def get_neutron(station: str = "OULU", limit: int = 1440, start_date: Optional[s
             """
             return query(sql)
 
+        max_rows = query(
+            "SELECT MAX(time_tag) as max_t FROM cosmic_psnm WHERE nm_corrected IS NOT NULL AND nm_corrected >= 25000 AND nm_corrected <= 45000"
+        )
+        if not max_rows or not max_rows[0].get("max_t"):
+            return []
+        cutoff_t = compute_cutoff_tag(max_rows[0]["max_t"], limit)
         sql = """
-            WITH cutoff AS (
-                SELECT to_char(MAX(time_tag)::timestamp - (%s || ' minutes')::interval, 'YYYY-MM-DD HH24:MI:SS') as t
-                FROM cosmic_psnm WHERE nm_corrected IS NOT NULL AND nm_corrected >= 25000 AND nm_corrected <= 45000
-            )
             SELECT time_tag, 'PSNM' as station, nm_corrected as count_rate
-            FROM cosmic_psnm, cutoff
+            FROM cosmic_psnm
             WHERE nm_corrected IS NOT NULL
               AND nm_corrected >= 25000 AND nm_corrected <= 45000
-              AND time_tag >= cutoff.t
+              AND time_tag >= %s
             ORDER BY time_tag ASC
         """
-        return query(sql, (limit,))
+        return query(sql, (cutoff_t,))
 
     elif st_upper in ("MAWSON", "MWSN", "MAW"):
         # Match requested station identifier for frontend compatibility
@@ -108,19 +110,21 @@ def get_neutron(station: str = "OULU", limit: int = 1440, start_date: Optional[s
             """
             return query(sql)
 
+        max_rows = query(
+            "SELECT MAX(time_tag) as max_t FROM cosmic_maw WHERE nm_corrected IS NOT NULL AND nm_corrected >= 9000 AND nm_corrected <= 24000"
+        )
+        if not max_rows or not max_rows[0].get("max_t"):
+            return []
+        cutoff_t = compute_cutoff_tag(max_rows[0]["max_t"], limit)
         sql = f"""
-            WITH cutoff AS (
-                SELECT to_char(MAX(time_tag)::timestamp - (%s || ' minutes')::interval, 'YYYY-MM-DD HH24:MI:SS') as t
-                FROM cosmic_maw WHERE nm_corrected IS NOT NULL AND nm_corrected >= 9000 AND nm_corrected <= 24000
-            )
             SELECT time_tag, '{st_out}' as station, nm_corrected as count_rate
-            FROM cosmic_maw, cutoff
+            FROM cosmic_maw
             WHERE nm_corrected IS NOT NULL
               AND nm_corrected >= 9000 AND nm_corrected <= 24000
-              AND time_tag >= cutoff.t
+              AND time_tag >= %s
             ORDER BY time_tag ASC
         """
-        return query(sql, (limit,))
+        return query(sql, (cutoff_t,))
 
     if start_date and end_date:
         s = format_date_boundary(start_date, is_end=False)
@@ -142,17 +146,17 @@ def get_neutron(station: str = "OULU", limit: int = 1440, start_date: Optional[s
         """
         return query(sql, (station,))
 
+    max_rows = query("SELECT MAX(time_tag) as max_t FROM cosmic_neutron WHERE station = %s", (station,))
+    if not max_rows or not max_rows[0].get("max_t"):
+        return []
+    cutoff_t = compute_cutoff_tag(max_rows[0]["max_t"], limit)
     sql = """
-        WITH cutoff AS (
-            SELECT to_char(MAX(time_tag)::timestamp - (%s || ' minutes')::interval, 'YYYY-MM-DD HH24:MI:SS') as t
-            FROM cosmic_neutron WHERE station = %s
-        )
-        SELECT cosmic_neutron.* FROM cosmic_neutron, cutoff
-        WHERE station = %s 
-          AND time_tag >= cutoff.t
+        SELECT * FROM cosmic_neutron
+        WHERE station = %s
+          AND time_tag >= %s
         ORDER BY time_tag ASC
     """
-    return query(sql, (limit, station, station))
+    return query(sql, (station, cutoff_t))
 
 @router.get("/monthly")
 def get_neutron_monthly(station: str = "THUL"):
@@ -174,12 +178,12 @@ def get_neutron_monthly(station: str = "THUL"):
         params = (st_upper,)
 
     sql = f"""
-        SELECT SUBSTRING(time_tag, 1, 7) as ym, 
-               ROUND(AVG({val_col})::numeric, 1) as count_rate
+        SELECT SUBSTR(time_tag, 1, 7) as ym, 
+               ROUND(CAST(AVG({val_col}) AS NUMERIC), 1) as count_rate
         FROM {table}
         WHERE {val_col} IS NOT NULL {extra_filter}
         GROUP BY ym
-        ORDER BY ym ASC;
+        ORDER BY ym ASC
     """
     return query(sql, params)
 

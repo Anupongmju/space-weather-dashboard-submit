@@ -1,7 +1,6 @@
 import httpx
 from datetime import datetime, timedelta, timezone
-from database import get_conn
-from psycopg2.extras import execute_values  # type: ignore
+from database import get_conn, bulk_upsert
 
 def get_latest_crater_url() -> str:
     """Finds the most recent 31-day CRaTER dose rate file available on UNH server."""
@@ -64,7 +63,7 @@ def fetch_crater_doserates():
         conn = get_conn()
         try:
             cur = conn.cursor()
-            execute_values(cur, """
+            bulk_upsert(cur, """
                 INSERT INTO crater_doserates (time_tag, julian_date, d12, d34, d56, d1, d2, d3, d4, d5, d6)
                 VALUES %s
                 ON CONFLICT (time_tag) DO UPDATE SET

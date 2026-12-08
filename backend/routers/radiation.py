@@ -2,7 +2,7 @@ from fastapi import APIRouter
 from typing import Optional
 import datetime
 import psycopg2.extras  # type: ignore
-from database import get_conn
+from database import get_conn, compute_cutoff_tag
 from fetchers.stereo_fetcher import fetch_stereo_particles
 from fetchers.solar1_fetcher import fetch_solar1_rtsw
 from fetchers.crater_fetcher import fetch_crater_doserates
@@ -40,15 +40,15 @@ def get_time_filtered_query(table_name: str, limit: int = 1440, start_date: Opti
             (s, e)
         )
 
+    max_rows = query(f"SELECT MAX(time_tag) as max_t FROM {table_name}")
+    if not max_rows or not max_rows[0].get("max_t"):
+        return []
+    cutoff_t = compute_cutoff_tag(max_rows[0]["max_t"], limit)
     return query(
-        f"""WITH cutoff AS (
-            SELECT to_char(MAX(time_tag)::timestamp - (%s || ' minutes')::interval, 'YYYY-MM-DD HH24:MI:SS') as t
-            FROM {table_name}
-        )
-        SELECT {table_name}.* FROM {table_name}, cutoff
-        WHERE time_tag >= cutoff.t
+        f"""SELECT * FROM {table_name}
+        WHERE time_tag >= %s
         ORDER BY time_tag ASC""",
-        (limit,)
+        (cutoff_t,)
     )
 
 @router.post("/fetch")

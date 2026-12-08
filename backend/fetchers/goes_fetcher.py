@@ -1,7 +1,6 @@
 import httpx
 import time
-from database import get_conn
-from psycopg2.extras import execute_values  # type: ignore
+from database import get_conn, bulk_upsert
 
 BASE = "https://services.swpc.noaa.gov/json/goes/primary"
 
@@ -59,7 +58,7 @@ def fetch_xray():
     conn = get_conn()
     try:
         cur = conn.cursor()
-        execute_values(cur, """INSERT INTO goes_xray (time_tag,flux_long,flux_short,satellite)
+        bulk_upsert(cur, """INSERT INTO goes_xray (time_tag,flux_long,flux_short,satellite)
                VALUES %s
                ON CONFLICT (time_tag) DO UPDATE SET
                flux_long=EXCLUDED.flux_long,
@@ -93,7 +92,7 @@ def fetch_proton():
     conn = get_conn()
     try:
         cur = conn.cursor()
-        execute_values(cur, """INSERT INTO goes_proton (time_tag,energy,flux,satellite)
+        bulk_upsert(cur, """INSERT INTO goes_proton (time_tag,energy,flux,satellite)
                VALUES %s
                ON CONFLICT (time_tag,energy) DO UPDATE SET
                flux=EXCLUDED.flux""", records)
@@ -114,7 +113,7 @@ def fetch_electron():
     conn = get_conn()
     try:
         cur = conn.cursor()
-        execute_values(cur, """INSERT INTO goes_electron (time_tag,energy,flux,satellite)
+        bulk_upsert(cur, """INSERT INTO goes_electron (time_tag,energy,flux,satellite)
                VALUES %s
                ON CONFLICT (time_tag,energy) DO UPDATE SET
                flux=EXCLUDED.flux""", records)
@@ -140,7 +139,7 @@ def fetch_goes_mag():
     conn = get_conn()
     try:
         cur = conn.cursor()
-        execute_values(cur, """INSERT INTO goes_mag (time_tag,hp,he,hn,ht,satellite)
+        bulk_upsert(cur, """INSERT INTO goes_mag (time_tag,hp,he,hn,ht,satellite)
                VALUES %s
                ON CONFLICT (time_tag) DO UPDATE SET
                hp=EXCLUDED.hp, he=EXCLUDED.he,
@@ -185,7 +184,7 @@ def fetch_goes_wind():
     conn = get_conn()
     try:
         cur = conn.cursor()
-        execute_values(
+        bulk_upsert(
             cur,
             """INSERT INTO goes_wind (time_tag,density,speed,temperature,satellite)
                VALUES %s

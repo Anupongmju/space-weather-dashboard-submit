@@ -1,6 +1,5 @@
 import httpx
-from database import get_conn
-from psycopg2.extras import execute_values  # type: ignore
+from database import get_conn, bulk_upsert
 
 ACE_EPAM_REALTIME_URL = "https://services.swpc.noaa.gov/json/ace/epam/ace_epam_5m.json"
 RTSW_PLASMA_URL = "https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json"
@@ -51,7 +50,7 @@ def fetch_solar1_stis_particles():
                 conn = get_conn()
                 try:
                     cur = conn.cursor()
-                    execute_values(cur, """
+                    bulk_upsert(cur, """
                         INSERT INTO solar1_stis_particles
                         (time_tag, p1, p2, p3, p4, p5, p6, p7, p8, de1, de2, de3, de4, active)
                         VALUES %s
@@ -141,7 +140,7 @@ def fetch_solar1_swips_plasma():
         conn = get_conn()
         try:
             cur = conn.cursor()
-            execute_values(cur, """
+            bulk_upsert(cur, """
                 INSERT INTO solar1_rtsw
                 (time_tag, proton_density, proton_speed, proton_temperature, active)
                 VALUES %s
@@ -201,7 +200,7 @@ def fetch_solar1_mag():
                 conn = get_conn()
                 try:
                     cur = conn.cursor()
-                    execute_values(cur, """
+                    bulk_upsert(cur, """
                         INSERT INTO solar1_mag
                         (time_tag, bt, bx_gse, by_gse, bz_gse, active)
                         VALUES %s

@@ -1,6 +1,5 @@
 import httpx
-from database import get_conn
-from psycopg2.extras import execute_values  # type: ignore
+from database import get_conn, bulk_upsert
 
 SILSO_URL = "https://www.sidc.be/SILSO/DATA/SN_m_tot_V2.0.txt"
 
@@ -50,7 +49,7 @@ def fetch_sunspot_data():
     conn = get_conn()
     try:
         cur = conn.cursor()
-        execute_values(
+        bulk_upsert(
             cur,
             """INSERT INTO sunspot_monthly (
                 time_tag, year, month, fractional_year,

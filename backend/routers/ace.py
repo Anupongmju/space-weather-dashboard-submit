@@ -1,7 +1,7 @@
 import threading
 from fastapi import APIRouter
 from typing import Optional
-from database import get_conn
+from database import get_conn, compute_cutoff_tag
 from fetchers.ace_fetcher import fetch_all_ace, fetch_swepam, fetch_mag, fetch_epam, fetch_sis
 import psycopg2.extras
 
@@ -89,15 +89,15 @@ def get_time_filtered_query(table_name: str, limit: int = 1440, start_date: Opti
             except Exception as err:
                 print(f"[Auto-Fetch ACE Error]: {err}")
         return rows
+    max_rows = query(f"SELECT MAX(time_tag) as max_t FROM {table_name}")
+    if not max_rows or not max_rows[0].get("max_t"):
+        return []
+    cutoff_t = compute_cutoff_tag(max_rows[0]["max_t"], limit)
     return query(
-        f"""WITH cutoff AS (
-            SELECT to_char(MAX(time_tag)::timestamp - (%s || ' minutes')::interval, 'YYYY-MM-DD HH24:MI:SS') as t
-            FROM {table_name}
-        )
-        SELECT {table_name}.* FROM {table_name}, cutoff
-        WHERE time_tag >= cutoff.t
+        f"""SELECT * FROM {table_name}
+        WHERE time_tag >= %s
         ORDER BY time_tag ASC""",
-        (limit,)
+        (cutoff_t,)
     )
 
 @router.get("/swepam")

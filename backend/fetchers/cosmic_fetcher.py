@@ -2,8 +2,7 @@
 import os
 import httpx
 from datetime import datetime, timedelta, timezone
-from database import get_conn
-from psycopg2.extras import execute_values  # type: ignore
+from database import get_conn, bulk_upsert
 
 STATIONS = ['OULU','SOPO','KIEL2','JUNG1','THUL','MOSC']
 
@@ -34,7 +33,7 @@ def load_historical_thule():
     conn = get_conn()
     try:
         cur = conn.cursor()
-        execute_values(cur, """
+        bulk_upsert(cur, """
             INSERT INTO cosmic_neutron (time_tag, station, count_rate)
             VALUES %s
             ON CONFLICT (time_tag, station) DO UPDATE SET
@@ -142,7 +141,7 @@ def fetch_neutron(station='OULU', hours=24):
     conn = get_conn()
     try:
         cur = conn.cursor()
-        execute_values(cur, """INSERT INTO cosmic_neutron (time_tag,station,count_rate)
+        bulk_upsert(cur, """INSERT INTO cosmic_neutron (time_tag,station,count_rate)
                VALUES %s
                ON CONFLICT (time_tag,station) DO UPDATE SET
                count_rate=EXCLUDED.count_rate""", records, page_size=5000)
@@ -272,7 +271,7 @@ def backfill_cosmic():
         conn = get_conn()
         try:
             cur = conn.cursor()
-            execute_values(cur, """
+            bulk_upsert(cur, """
                 INSERT INTO cosmic_neutron (time_tag, station, count_rate)
                 VALUES %s
                 ON CONFLICT (time_tag, station) DO UPDATE SET

@@ -2,9 +2,9 @@ from fastapi import APIRouter, HTTPException, Query
 from datetime import datetime
 from typing import List
 
-from database import get_conn
+from database import get_conn, bulk_upsert
 from fetchers.ace_archive_fetcher import fetch_swepam_range
-from psycopg2.extras import RealDictCursor, execute_values
+from psycopg2.extras import RealDictCursor
 
 router = APIRouter(prefix="/archive/ace", tags=["archive"])
 
@@ -17,8 +17,8 @@ def _query_swepam_from_db(start_dt: datetime, end_dt: datetime, limit: int) -> L
             """
             SELECT time_tag, proton_density, bulk_speed, ion_temp
             FROM ace_swepam
-            WHERE time_tag::TIMESTAMP >= %s::TIMESTAMP
-              AND time_tag::TIMESTAMP <= %s::TIMESTAMP
+            WHERE time_tag >= %s
+              AND time_tag <= %s
             ORDER BY time_tag ASC
             LIMIT %s
             """,
@@ -51,7 +51,7 @@ def _save_swepam_rows(rows: List[dict]) -> int:
     conn = get_conn()
     try:
         cur = conn.cursor()
-        execute_values(
+        bulk_upsert(
             cur,
             """
             INSERT INTO ace_swepam (time_tag, proton_density, bulk_speed, ion_temp, status)

@@ -5,7 +5,7 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.openapi.docs import get_swagger_ui_html
-from database import init_db
+from database import init_db, get_db_backend
 from routers import ace, goes, cosmic, maw, psnm, news, enlil, archive_ace, radiation, sunspot, mars, moon, geomag, events, solar_event
 from scheduler import start_scheduler
  
@@ -59,7 +59,7 @@ app.include_router(solar_event.router)
 
 @app.get("/")
 def root():
-    return {"status": "ok", "message": "Space Weather API running"}
+    return {"status": "ok", "db_backend": get_db_backend(), "message": "Space Weather API running"}
 
 @app.post("/fetch/all")
 def fetch_all():

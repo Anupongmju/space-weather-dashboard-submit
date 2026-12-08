@@ -6,12 +6,11 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 import httpx
 import netCDF4 as nc  # type: ignore
-from psycopg2.extras import execute_values  # type: ignore
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(BASE_DIR)
 
-from database import get_conn
+from database import get_conn, bulk_upsert
 
 NOAA_ARCHIVE_BASE = "https://archive.data.noaa.gov/satellite-spaceweather"
 
@@ -122,7 +121,7 @@ def save_stis_records(records):
     conn = get_conn()
     try:
         cur = conn.cursor()
-        execute_values(cur, """
+        bulk_upsert(cur, """
             INSERT INTO solar1_stis_particles
             (time_tag, p1, p2, p3, p4, p5, p6, p7, p8, de1, de2, de3, de4, active)
             VALUES %s

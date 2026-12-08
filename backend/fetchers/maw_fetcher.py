@@ -2,8 +2,7 @@ import httpx
 import gzip
 import io
 from datetime import datetime, timedelta, timezone
-from database import get_conn
-from psycopg2.extras import execute_values # type: ignore
+from database import get_conn, bulk_upsert
 
 BASE = "https://downloads.sws.bom.gov.au/wdc/wdc_cosray/data/MAW"
 
@@ -65,7 +64,7 @@ def fetch_maw_day(year: int, doy: int):
     conn = get_conn()
     try:
         cur = conn.cursor()
-        execute_values(
+        bulk_upsert(
             cur,
             """INSERT INTO cosmic_maw VALUES %s
                 ON CONFLICT (time_tag) DO UPDATE SET

@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from database import get_conn
+from database import get_conn, compute_cutoff_tag
 from fetchers.maw_fetcher import fetch_maw_today, fetch_maw_range, fetch_maw_day
 import psycopg2.extras
 
@@ -159,15 +159,20 @@ def get_scatter(limit: int = 1440, start_date: Optional[str] = None, end_date: O
         """
         return query(sql, (s, e))
 
+    max_rows = query("SELECT MAX(time_tag) as max_t FROM cosmic_maw WHERE nm_uncorrected > 0")
+    if not max_rows or not max_rows[0].get("max_t"):
+        return []
+    max_t = max_rows[0]["max_t"]
+    cutoff_t = compute_cutoff_tag(max_t, limit)
     sql = """
         SELECT time_tag, pressure, nm_uncorrected, nm_corrected, bare_uncorrected, bare_corrected, leader_cor
-        FROM cosmic_maw 
+        FROM cosmic_maw
         WHERE pressure > 0 AND nm_uncorrected > 0
-          AND time_tag::TIMESTAMP >= (SELECT MAX(time_tag)::TIMESTAMP FROM cosmic_maw WHERE nm_uncorrected > 0) - (%s || ' minutes')::INTERVAL
-          AND time_tag::TIMESTAMP <= (SELECT MAX(time_tag)::TIMESTAMP FROM cosmic_maw WHERE nm_uncorrected > 0)
+          AND time_tag >= %s
+          AND time_tag <= %s
         ORDER BY time_tag ASC
     """
-    return query(sql, (limit,))
+    return query(sql, (cutoff_t, max_t))
 
 import json
 from pathlib import Path

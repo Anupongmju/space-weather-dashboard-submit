@@ -3,12 +3,11 @@ import sys
 import argparse
 from datetime import datetime, timedelta
 import httpx
-from psycopg2.extras import execute_values
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(BASE_DIR)
 
-from database import get_conn
+from database import get_conn, bulk_upsert
 
 SOHO_BASE = "https://sohoftp.nascom.nasa.gov/sdb/goes/ace/daily"
 
@@ -126,7 +125,7 @@ def save_records(swepam_recs, mag_recs, epam_recs, sis_recs):
     try:
         cur = conn.cursor()
         if swepam_recs:
-            execute_values(cur, """
+            bulk_upsert(cur, """
                 INSERT INTO ace_swepam (time_tag, proton_density, bulk_speed, ion_temp, status)
                 VALUES %s
                 ON CONFLICT (time_tag) DO UPDATE SET
@@ -137,7 +136,7 @@ def save_records(swepam_recs, mag_recs, epam_recs, sis_recs):
             """, swepam_recs)
 
         if mag_recs:
-            execute_values(cur, """
+            bulk_upsert(cur, """
                 INSERT INTO ace_mag (time_tag, bx, by, bz, bt, lat, lon, status)
                 VALUES %s
                 ON CONFLICT (time_tag) DO UPDATE SET
@@ -151,7 +150,7 @@ def save_records(swepam_recs, mag_recs, epam_recs, sis_recs):
             """, mag_recs)
 
         if epam_recs:
-            execute_values(cur, """
+            bulk_upsert(cur, """
                 INSERT INTO ace_epam (time_tag, e38_53, e175_315, p47_65, p112_187, p310_580, p761_1220, status)
                 VALUES %s
                 ON CONFLICT (time_tag) DO UPDATE SET
@@ -165,7 +164,7 @@ def save_records(swepam_recs, mag_recs, epam_recs, sis_recs):
             """, epam_recs)
 
         if sis_recs:
-            execute_values(cur, """
+            bulk_upsert(cur, """
                 INSERT INTO ace_sis (time_tag, p10, p30, status)
                 VALUES %s
                 ON CONFLICT (time_tag) DO UPDATE SET
