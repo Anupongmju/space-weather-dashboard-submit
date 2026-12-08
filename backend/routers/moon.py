@@ -623,14 +623,15 @@ def _load_moon_cache():
         for evt in _PRESET_EVENTS_CACHE:
             _FULL_EVENTS_BY_ID[evt.get("id")] = evt
         _FULL_CACHE_BYTES = json.dumps(_PRESET_EVENTS_CACHE).encode("utf-8")
+        os.makedirs(os.path.dirname(FULL_CACHE_FILE), exist_ok=True)
         with open(FULL_CACHE_FILE, "wb") as f:
             f.write(_FULL_CACHE_BYTES)
         print(f"[Moon Router] Successfully generated and persisted full moon events cache.")
     except Exception as e:
         print(f"[Moon Router] Error generating moon events: {e}")
 
-# Preload cache on startup
-_load_moon_cache()
+# Note: Moon cache is loaded on startup inside main.py lifespan AFTER init_db()
+# (and lazily on first request if not yet populated).
 
 @router.post("/reload-cache")
 def reload_moon_cache():

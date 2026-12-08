@@ -48,6 +48,8 @@ def start_scheduler():
 
     # ── Thread 2: MAW & ENLIL ทุก 1 ชั่วโมง / 6 ชั่วโมง ─────────────
     def maw_job():
+        # Stagger startup by 45s to avoid RAM/CPU spike alongside ACE backfill on low-memory instances
+        time.sleep(45)
         enlil_counter = 0
         while True:
             try:

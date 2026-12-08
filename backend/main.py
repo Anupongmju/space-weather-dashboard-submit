@@ -12,6 +12,7 @@ from scheduler import start_scheduler
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    moon._load_moon_cache()
     start_scheduler()
     yield
 
@@ -57,7 +58,7 @@ app.include_router(geomag.router)
 app.include_router(events.router)
 app.include_router(solar_event.router)
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 def root():
     return {"status": "ok", "db_backend": get_db_backend(), "message": "Space Weather API running"}
 

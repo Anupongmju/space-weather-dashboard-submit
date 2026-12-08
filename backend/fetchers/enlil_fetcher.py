@@ -1,3 +1,4 @@
+import gc
 import io
 import os
 import re
@@ -7,6 +8,7 @@ import concurrent.futures
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
 import httpx
+import imageio
 import imageio.v3 as iio
 
 NOAA_REALTIME_API = "https://services.swpc.noaa.gov/products/animations/enlil.json"
@@ -104,26 +106,44 @@ def fetch_realtime_enlil_video():
 
         urls = [NOAA_BASE_URL + item["url"] for item in frames_meta if "url" in item]
 
-        def download_frame(url):
+        def download_frame_bytes(url):
             try:
                 resp = httpx.get(url, timeout=10)
                 if resp.status_code == 200:
-                    return iio.imread(resp.content)
+                    return resp.content
             except Exception:
                 pass
             return None
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=16) as executor:
-            results = list(executor.map(download_frame, urls))
+        # Download compressed image bytes (small in RAM) with modest concurrency
+        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as executor:
+            raw_frames = list(executor.map(download_frame_bytes, urls))
 
-        images = [img for img in results if img is not None]
+        valid_raw = [b for b in raw_frames if b is not None]
+        del raw_frames
 
-        if len(images) < 10:
-            print(f"[enlil_fetcher] Insufficient valid frame images downloaded ({len(images)})")
+        if len(valid_raw) < 10:
+            print(f"[enlil_fetcher] Insufficient valid frame images downloaded ({len(valid_raw)})")
             return None
 
+        # Stream-encode one frame at a time to stay well below Render Free 512 MB RAM limit
         latest_mp4_path = os.path.join(STATIC_DIR, "enlil_latest.mp4")
-        iio.imwrite(latest_mp4_path, images, fps=12, macro_block_size=1)
+        written = 0
+        with imageio.get_writer(latest_mp4_path, fps=12, macro_block_size=1) as writer:
+            for raw_bytes in valid_raw:
+                try:
+                    frame = iio.imread(raw_bytes)
+                    writer.append_data(frame)
+                    written += 1
+                    del frame
+                except Exception:
+                    continue
+        del valid_raw
+        gc.collect()
+
+        if written < 10:
+            print(f"[enlil_fetcher] Insufficient valid frames encoded ({written})")
+            return None
 
         mp4_size = os.path.getsize(latest_mp4_path)
         now_ts = int(datetime.now().timestamp() * 1000)

@@ -66,7 +66,15 @@ def fetch_maw_day(year: int, doy: int):
         cur = conn.cursor()
         bulk_upsert(
             cur,
-            """INSERT INTO cosmic_maw VALUES %s
+            """INSERT INTO cosmic_maw (
+                time_tag, year, doy, hour, minute,
+                nm_corrected, nm_uncorrected, pressure, bare_corrected, bare_uncorrected,
+                tube_1, tube_2, tube_3, tube_4, tube_5, tube_6,
+                tube_7, tube_8, tube_9, tube_10, tube_11, tube_12,
+                tube_13, tube_14, tube_15, tube_16, tube_17, tube_18,
+                bare_1, bare_2, bare_3, bare_4, bare_5, bare_6,
+                corr_factor, stat_error, status_flag
+            ) VALUES %s
                 ON CONFLICT (time_tag) DO UPDATE SET
                 nm_corrected=EXCLUDED.nm_corrected,
                 nm_uncorrected=EXCLUDED.nm_uncorrected,
