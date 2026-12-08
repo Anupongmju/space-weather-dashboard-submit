@@ -140,7 +140,7 @@ function adaptColorForWhiteBg(color: string): string {
 
   // Purples & Violets (e.g. Bt, Leader, >=500 MeV):
   if (['#c084fc', '#a855f7', '#d8b4fe', '#e9d5ff', '#c4b5fd', '#ddd6fe', '#a78bfa', '#a5b4fc', '#7c3aed'].includes(lower)) {
-    return '#6D28D9' // Deep Purple
+    return '#5B21B6' // Rich Deep Purple
   }
 
   // Yellows, Golds & Ambers (e.g. >=10 MeV, CRaTER D56):
@@ -227,7 +227,7 @@ function buildCleanWhiteOption(rawOption: any): { option: any; renderWidth: numb
   const getGridTitle = (idx: number): { title: string; color?: string } => {
     const sanitize = (t: string): string => {
       const s = t.trim()
-      if (/^leader\s*\(\s*cts\s*\)$/i.test(s)) return 'Leader'
+      if (/^leader(\s*(fraction|\(\s*cts\s*\)))?$/i.test(s)) return 'Leader Fraction'
       return s
     }
 
@@ -276,7 +276,7 @@ function buildCleanWhiteOption(rawOption: any): { option: any; renderWidth: numb
 
   // In multi-grid layouts, legends are placed locally per tier (right-aligned above each tier grid box)
   // so no giant global legend space is required at the top.
-  let topMargin = 38
+  let topMargin = 52
   if (!isMultiGrid) {
     const seriesNames = Array.isArray(opt.series)
       ? opt.series.map((s: any) => s.name).filter(Boolean)
@@ -285,31 +285,31 @@ function buildCleanWhiteOption(rawOption: any): { option: any; renderWidth: numb
     const seriesCount = uniqueSeries.length
     const itemsPerRow = 7
     const legendRows = seriesCount > 0 ? Math.ceil(seriesCount / itemsPerRow) : 0
-    const legendHeight = legendRows > 0 ? (legendRows * 24 + 8) : 0
-    topMargin = Math.max(52, legendHeight + 26)
+    const legendHeight = legendRows > 0 ? (legendRows * 28 + 10) : 0
+    topMargin = Math.max(64, legendHeight + 30)
   }
 
-  const leftMargin = 100
-  const rightMargin = 55
-  const bottomMargin = 60
+  const leftMargin = 145
+  const rightMargin = 75
+  const bottomMargin = 85
 
   let gridH = 460
-  let defaultGap = 32
+  let defaultGap = 40
 
   if (isMultiGrid) {
     if (mainGridsCount >= 6) {
-      gridH = 150
-      defaultGap = 34
+      gridH = 155
+      defaultGap = 54
     } else if (mainGridsCount >= 4) {
-      gridH = 165
-      defaultGap = 36
+      gridH = 175
+      defaultGap = 54
     } else if (mainGridsCount === 3) {
-      gridH = 190
-      defaultGap = 38
+      gridH = 200
+      defaultGap = 56
     } else {
       // 2 or fewer main data grids
-      gridH = 220
-      defaultGap = 40
+      gridH = 240
+      defaultGap = 58
     }
   }
 
@@ -319,22 +319,22 @@ function buildCleanWhiteOption(rawOption: any): { option: any; renderWidth: numb
     opt.grid.forEach((g: any, idx: number) => {
       const rawG = rawGrids[idx]
       const slim = isSlimGrid(rawG)
-      const thisH = slim ? (typeof rawG.height === 'number' ? rawG.height : 18) : gridH
+      const thisH = slim ? (typeof rawG.height === 'number' ? rawG.height : 22) : gridH
 
       g.show = !slim
       g.borderColor = '#94A3B8'
-      g.borderWidth = 1.2
+      g.borderWidth = 1.4
       g.left = leftMargin
       g.right = rightMargin
       g.top = currentTop
       g.height = thisH
 
       const nextSlim = idx + 1 < nGrids && isSlimGrid(rawGrids[idx + 1])
-      const thisGap = (slim || nextSlim) ? 8 : defaultGap
+      const thisGap = (slim || nextSlim) ? 12 : defaultGap
       currentTop += thisH + thisGap
     })
 
-    // Display clear, bold tier headers above each non-slim grid box
+    // Display clear, bold tier headers above each non-slim grid box (clean publication typography)
     opt.title = opt.grid.map((g: any, idx: number) => {
       if (isSlimGrid(rawGrids[idx])) return null
       const { title, color } = getGridTitle(idx)
@@ -343,13 +343,13 @@ function buildCleanWhiteOption(rawOption: any): { option: any; renderWidth: numb
         show: true,
         text: `● ${title}`,
         left: leftMargin,
-        top: g.top - 20,
+        top: g.top - 34,
         textStyle: {
           color: textColor,
-          fontSize: 12,
+          fontSize: 25,
           fontWeight: 800,
-          fontFamily: "'Share Tech Mono', 'Inter', -apple-system, sans-serif",
-          letterSpacing: 0.5
+          fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+          letterSpacing: 0.3
         }
       }
     }).filter(Boolean)
@@ -374,20 +374,21 @@ function buildCleanWhiteOption(rawOption: any): { option: any; renderWidth: numb
       })
 
       if (tierSeriesNames.length > 0) {
+        const isDense = tierSeriesNames.length > 4
         tierLegends.push({
           show: true,
           data: tierSeriesNames,
           right: rightMargin,
-          top: g.top - 20,
-          itemGap: 14,
-          itemWidth: 16,
-          itemHeight: 6,
+          top: g.top - 32,
+          itemGap: isDense ? 12 : 18,
+          itemWidth: isDense ? 20 : 25,
+          itemHeight: 7,
           icon: 'roundRect',
           textStyle: {
             color: '#0F172A',
-            fontSize: 11,
+            fontSize: isDense ? 15 : 17,
             fontWeight: 700,
-            fontFamily: "'Share Tech Mono', 'Inter', -apple-system, sans-serif"
+            fontFamily: "system-ui, -apple-system, 'Inter', 'Share Tech Mono', sans-serif"
           }
         })
       }
@@ -402,9 +403,9 @@ function buildCleanWhiteOption(rawOption: any): { option: any; renderWidth: numb
     opt.grid = {
       ...(opt.grid || {}),
       show: true,
-      borderColor: '#64748B',
-      borderWidth: 1.4,
-      top: topMargin,
+      borderColor: '#475569',
+      borderWidth: 1.5,
+      top: topMargin + 10,
       bottom: bottomMargin,
       left: leftMargin,
       right: rightMargin,
@@ -420,14 +421,14 @@ function buildCleanWhiteOption(rawOption: any): { option: any; renderWidth: numb
         left: 'center',
         right: 'auto',
         bottom: 'auto',
-        itemGap: 18,
-        itemWidth: 20,
+        itemGap: 20,
+        itemWidth: 24,
         itemHeight: 8,
         textStyle: {
           color: '#0F172A',
-          fontSize: 11.5,
+          fontSize: 16,
           fontWeight: 700,
-          fontFamily: "'Inter', -apple-system, sans-serif"
+          fontFamily: "system-ui, -apple-system, 'Inter', sans-serif"
         }
       }
     }
@@ -435,12 +436,12 @@ function buildCleanWhiteOption(rawOption: any): { option: any; renderWidth: numb
 
   const renderHeight = isMultiGrid
     ? currentTop + bottomMargin
-    : Math.max(560, topMargin + gridH + bottomMargin)
+    : Math.max(580, topMargin + gridH + bottomMargin)
 
   // 3. X-Axes Styling
   const styleXAxis = (x: any) => {
-    x.axisLine = { show: true, lineStyle: { color: '#64748B', width: 1.2 } }
-    x.axisTick = { show: true, lineStyle: { color: '#64748B' } }
+    x.axisLine = { show: true, lineStyle: { color: '#64748B', width: 1.4 } }
+    x.axisTick = { show: true, lineStyle: { color: '#64748B', width: 1.2 }, length: 5 }
     x.splitLine = {
       show: false // No vertical day/grid lines in saved image
     }
@@ -450,17 +451,22 @@ function buildCleanWhiteOption(rawOption: any): { option: any; renderWidth: numb
     opt.xAxis.forEach((x: any, idx: number) => {
       styleXAxis(x)
       if (idx === opt.xAxis.length - 1) {
-        // Bottom-most X-axis gets Universal Time label and date ticks
+        // Bottom-most X-axis gets Universal Time label and date ticks (large for paper readability)
         x.name = 'Universal Time'
         x.nameLocation = 'middle'
-        x.nameGap = 28
-        x.nameTextStyle = { color: '#475569', fontSize: 11, fontWeight: 700 }
+        x.nameGap = 38
+        x.nameTextStyle = {
+          color: '#0F172A',
+          fontSize: 20,
+          fontWeight: 800,
+          fontFamily: "system-ui, -apple-system, 'Inter', sans-serif"
+        }
         x.axisLabel = {
           ...(x.axisLabel || {}),
           show: true,
-          color: '#1E293B',
-          fontSize: 11,
-          fontWeight: 600,
+          color: '#0F172A',
+          fontSize: 17.5,
+          fontWeight: 700,
           fontFamily: "'Share Tech Mono', monospace, sans-serif"
         }
       } else {
@@ -474,14 +480,19 @@ function buildCleanWhiteOption(rawOption: any): { option: any; renderWidth: numb
     styleXAxis(opt.xAxis)
     opt.xAxis.name = 'Universal Time'
     opt.xAxis.nameLocation = 'middle'
-    opt.xAxis.nameGap = 28
-    opt.xAxis.nameTextStyle = { color: '#475569', fontSize: 11, fontWeight: 700 }
+    opt.xAxis.nameGap = 38
+    opt.xAxis.nameTextStyle = {
+      color: '#0F172A',
+      fontSize: 20,
+      fontWeight: 800,
+      fontFamily: "system-ui, -apple-system, 'Inter', sans-serif"
+    }
     opt.xAxis.axisLabel = {
       ...(opt.xAxis.axisLabel || {}),
       show: true,
-      color: '#1E293B',
-      fontSize: 11,
-      fontWeight: 600,
+      color: '#0F172A',
+      fontSize: 17.5,
+      fontWeight: 700,
       fontFamily: "'Share Tech Mono', monospace, sans-serif"
     }
   }
@@ -501,10 +512,10 @@ function buildCleanWhiteOption(rawOption: any): { option: any; renderWidth: numb
       if (typeof origFormatter === 'function') {
         y.axisLabel = {
           show: true,
-          margin: 6,
+          margin: 8,
           formatter: origFormatter,
           color: (val: any) => origY?.axisLabel?.color ? (typeof origY.axisLabel.color === 'function' ? origY.axisLabel.color(val) : origY.axisLabel.color) : '#0284C7',
-          fontSize: 13,
+          fontSize: 16,
           fontWeight: 900,
           fontFamily: "'Share Tech Mono', monospace"
         }
@@ -513,8 +524,8 @@ function buildCleanWhiteOption(rawOption: any): { option: any; renderWidth: numb
     }
 
     const isRightAxis = y.position === 'right' || origY?.position === 'right'
-    y.axisLine = { show: true, lineStyle: { color: '#64748B', width: 1.2 } }
-    y.axisTick = { show: true, lineStyle: { color: '#64748B' } }
+    y.axisLine = { show: true, lineStyle: { color: '#64748B', width: 1.4 } }
+    y.axisTick = { show: true, lineStyle: { color: '#64748B', width: 1.2 }, length: 5 }
     const isLog = y.type === 'log' || origY?.type === 'log'
     const origFormatter = origY?.axisLabel?.formatter
 
@@ -531,7 +542,8 @@ function buildCleanWhiteOption(rawOption: any): { option: any; renderWidth: numb
           adaptedRich[k] = {
             ...origRich[k],
             color: origRich[k].color ? adaptColorForWhiteBg(origRich[k].color) : '#0F172A',
-            fontSize: origRich[k].fontSize || 11,
+            fontSize: origRich[k].fontSize ? Math.max(origRich[k].fontSize, 18) : 18,
+            fontWeight: 900,
             fontFamily: "'Share Tech Mono', 'Inter', monospace, sans-serif"
           }
         }
@@ -540,10 +552,10 @@ function buildCleanWhiteOption(rawOption: any): { option: any; renderWidth: numb
       y.axisLabel = {
         ...(y.axisLabel || {}),
         show: true,
-        margin: 8,
-        color: '#1E293B',
-        fontSize: 11,
-        fontWeight: 800,
+        margin: 10,
+        color: '#0F172A',
+        fontSize: 18,
+        fontWeight: 900,
         fontFamily: "'Share Tech Mono', 'Inter', monospace, sans-serif",
         rich: adaptedRich,
         formatter: (val: number) => {
@@ -566,9 +578,9 @@ function buildCleanWhiteOption(rawOption: any): { option: any; renderWidth: numb
     y.axisLabel = {
       ...(y.axisLabel || {}),
       show: true,
-      color: '#1E293B',
-      fontSize: 10,
-      fontWeight: 600,
+      color: '#0F172A',
+      fontSize: 16.5,
+      fontWeight: 700,
       fontFamily: "'Share Tech Mono', 'Inter', monospace, sans-serif",
       formatter: isLog
         ? (val: number) => {
@@ -587,17 +599,18 @@ function buildCleanWhiteOption(rawOption: any): { option: any; renderWidth: numb
       const gridInfo = getGridTitle(idx)
       if (gridInfo?.title) y.name = gridInfo.title
     }
-    if (y.name && /^leader\s*\(\s*cts\s*\)$/i.test(y.name.trim())) {
-      y.name = 'Leader'
+    if (y.name && /^leader(\s*(fraction|\(\s*cts\s*\)))?$/i.test(y.name.trim())) {
+      y.name = 'Leader Fraction'
     }
 
     y.nameTextStyle = {
       color: '#0F172A',
-      fontSize: 11,
-      fontWeight: 700,
-      fontFamily: "sans-serif"
+      fontSize: 20,
+      fontWeight: 800,
+      fontFamily: "system-ui, -apple-system, 'Inter', sans-serif"
     }
-    y.nameGap = y.nameGap ? Math.min(y.nameGap, 55) : 48
+    y.nameLocation = 'middle'
+    y.nameGap = 78
     y.splitLine = {
       show: true,
       lineStyle: { color: '#E2E8F0', type: 'solid', width: 1 }
@@ -650,14 +663,14 @@ function buildStackedEastWestCleanOption(rawOption: any): { option: any; renderW
   opt.backgroundColor = '#FFFFFF'
   opt.animation = false
 
-  const renderWidth = 1400
-  const renderHeight = 2340
+  const renderWidth = 1440
+  const renderHeight = 2560
 
-  const topMargin = 20
-  const bottomMargin = 42
-  const leftMargin = 88
-  const rightMargin = 28
-  const gap = 12
+  const topMargin = 28
+  const bottomMargin = 75
+  const leftMargin = 145
+  const rightMargin = 40
+  const gap = 16
 
   // 10 panels with height weights: [2, 1, 2, 1, 2, 1, 2, 1, 1, 1]
   const hr = [2, 1, 2, 1, 2, 1, 2, 1, 1, 1]
@@ -673,7 +686,7 @@ function buildStackedEastWestCleanOption(rawOption: any): { option: any; renderW
     const g = {
       show: true,
       borderColor: '#374151',
-      borderWidth: 1.1,
+      borderWidth: 1.3,
       left: leftMargin,
       right: rightMargin,
       top: currentTop,
@@ -683,27 +696,42 @@ function buildStackedEastWestCleanOption(rawOption: any): { option: any; renderW
     return g
   })
 
-  // Preserve group title texts within each flux panel (on the left side)
+  const formatScientificGroupTitle = (rawText: string): string => {
+    if (!rawText) return ''
+    return rawText.replace(/GROUP\s+(\d+)\s*:\s*([^(]+)(\([^)]+\))/i, (_, num, desc, range) => {
+      const cleanDesc = desc.trim().toLowerCase().replace(/\b\w/g, (c: string) => c.toUpperCase())
+      const cleanRange = range.replace(/mev/gi, 'MeV')
+      return `Group ${num}: ${cleanDesc} ${cleanRange}`
+    })
+  }
+
+  // Preserve group title texts within each flux panel (on the left side) with clean scientific badge styling
   if (Array.isArray(rawOption.title)) {
     opt.title = rawOption.title.map((t: any, idx: number) => {
       const g = opt.grid[idx * 2]
       if (!g || !t?.text) return null
+      const cleanTitle = formatScientificGroupTitle(t.text)
       return {
         show: true,
-        text: t.text,
-        left: leftMargin + 8,
-        top: g.top + 4,
+        text: cleanTitle,
+        left: leftMargin + 10,
+        top: g.top + 6,
+        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+        borderColor: '#94A3B8',
+        borderWidth: 1,
+        borderRadius: 3,
+        padding: [4, 10],
         textStyle: {
-          fontSize: 10.5,
-          fontWeight: 700,
-          fontFamily: "'Orbitron', monospace, sans-serif",
+          fontSize: 18,
+          fontWeight: 800,
+          fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
           color: '#0F172A'
         }
       }
     }).filter(Boolean)
   }
 
-  // Series line styling - PRESERVE ORIGINAL COLORS
+  // Series line styling - PRESERVE ORIGINAL COLORS with enhanced publication thickness
   if (Array.isArray(opt.series)) {
     opt.series.forEach((s: any) => {
       s.clip = true
@@ -712,14 +740,14 @@ function buildStackedEastWestCleanOption(rawOption: any): { option: any; renderW
       const isRatio = !s.name?.includes('East') && !s.name?.includes('West')
 
       if (isWest) {
-        s.lineStyle.width = 1.4
-        s.lineStyle.type = [5, 3]
+        s.lineStyle.width = 1.8
+        s.lineStyle.type = [6, 4]
       } else if (isRatio) {
-        s.lineStyle.width = 1.3
+        s.lineStyle.width = 1.8
         s.lineStyle.type = 'solid'
       } else {
         // East: solid line
-        s.lineStyle.width = 1.6
+        s.lineStyle.width = 2.0
         s.lineStyle.type = 'solid'
       }
       s.lineStyle.opacity = 1.0
@@ -732,11 +760,11 @@ function buildStackedEastWestCleanOption(rawOption: any): { option: any; renderW
         if (!s.markLine.data || s.markLine.data.length === 0) {
           delete s.markLine
         } else {
-          s.markLine.lineStyle = { color: '#DC2626', type: 'dashed', width: 1.2, opacity: 0.85 }
+          s.markLine.lineStyle = { color: '#DC2626', type: 'dashed', width: 1.4, opacity: 0.85 }
           s.markLine.symbol = 'none'
           s.markLine.data.forEach((m: any) => {
             if (m.label) m.label.show = false
-            m.lineStyle = { color: '#DC2626', type: 'dashed', width: 1.2, opacity: 0.85 }
+            m.lineStyle = { color: '#DC2626', type: 'dashed', width: 1.4, opacity: 0.85 }
           })
         }
       }
@@ -748,18 +776,27 @@ function buildStackedEastWestCleanOption(rawOption: any): { option: any; renderW
     opt.xAxis.forEach((x: any, idx: number) => {
       x.gridIndex = idx
       x.type = 'time'
-      x.axisLine = { show: true, lineStyle: { color: '#374151', width: 1.1 } }
-      x.axisTick = { show: true, lineStyle: { color: '#374151', width: 1.1 }, length: 4 }
+      x.axisLine = { show: true, lineStyle: { color: '#374151', width: 1.3 } }
+      x.axisTick = { show: true, lineStyle: { color: '#374151', width: 1.2 }, length: 5 }
       x.splitLine = {
         show: true,
         lineStyle: { color: '#E2E8F0', type: 'dashed', width: 1.0 }
       }
       if (idx === opt.xAxis.length - 1) {
+        x.name = 'Universal Time'
+        x.nameLocation = 'middle'
+        x.nameGap = 38
+        x.nameTextStyle = {
+          color: '#0F172A',
+          fontSize: 20,
+          fontWeight: 800,
+          fontFamily: "system-ui, -apple-system, sans-serif"
+        }
         x.axisLabel = {
           show: true,
-          color: '#1E293B',
-          fontSize: 10,
-          fontWeight: 600,
+          color: '#0F172A',
+          fontSize: 16.5,
+          fontWeight: 700,
           fontFamily: "'Share Tech Mono', 'Inter', monospace, sans-serif",
           interval: 'auto',
           formatter: (val: number) => {
@@ -783,19 +820,19 @@ function buildStackedEastWestCleanOption(rawOption: any): { option: any; renderW
   if (Array.isArray(opt.yAxis)) {
     opt.yAxis.forEach((y: any, idx: number) => {
       y.gridIndex = idx
-      y.axisLine = { show: true, lineStyle: { color: '#374151', width: 1.1 } }
-      y.axisTick = { show: true, lineStyle: { color: '#374151', width: 1.1 }, length: 4 }
+      y.axisLine = { show: true, lineStyle: { color: '#374151', width: 1.3 } }
+      y.axisTick = { show: true, lineStyle: { color: '#374151', width: 1.2 }, length: 5 }
       y.splitLine = {
         show: true,
         lineStyle: { color: '#E2E8F0', type: 'dashed', width: 1.0 }
       }
       y.nameLocation = 'middle'
-      y.nameGap = 62
+      y.nameGap = 78
       y.nameTextStyle = {
         color: '#0F172A',
-        fontSize: 10.5,
-        fontWeight: 'bold',
-        fontFamily: "'Inter', sans-serif"
+        fontSize: 19,
+        fontWeight: 800,
+        fontFamily: "system-ui, -apple-system, 'Inter', sans-serif"
       }
 
       const isFlux = (idx % 2 === 0)
@@ -806,9 +843,9 @@ function buildStackedEastWestCleanOption(rawOption: any): { option: any; renderW
         y.type = 'log'
         y.axisLabel = {
           show: true,
-          color: '#1E293B',
-          fontSize: 9.5,
-          fontWeight: 600,
+          color: '#0F172A',
+          fontSize: 16,
+          fontWeight: 700,
           fontFamily: "'Share Tech Mono', monospace, sans-serif",
           formatter: formatPowerOf10
         }
@@ -820,9 +857,9 @@ function buildStackedEastWestCleanOption(rawOption: any): { option: any; renderW
         y.max = isLastRatio ? 2.0 : 50.0
         y.axisLabel = {
           show: true,
-          color: '#1E293B',
-          fontSize: 9.5,
-          fontWeight: 600,
+          color: '#0F172A',
+          fontSize: 16,
+          fontWeight: 700,
           fontFamily: "'Share Tech Mono', monospace, sans-serif",
           formatter: (val: number) => {
             if (isLastRatio) {
@@ -886,20 +923,20 @@ function buildStackedEastWestCleanOption(rawOption: any): { option: any; renderW
       right: rightMargin + 10,
       top: g.top + 6,
       orient: 'horizontal',
-      width: isMultiCol ? (orderedLegendNames.length >= 8 ? 385 : 305) : undefined,
-      backgroundColor: 'rgba(255, 255, 255, 0.94)',
-      borderColor: '#C0C0C0',
-      borderWidth: 1.0,
-      borderRadius: 2,
-      padding: [3, 6],
-      itemGap: 8,
-      itemWidth: 16,
-      itemHeight: 3,
+      width: isMultiCol ? (orderedLegendNames.length >= 8 ? 530 : 420) : undefined,
+      backgroundColor: 'rgba(255, 255, 255, 0.95)',
+      borderColor: '#94A3B8',
+      borderWidth: 1.1,
+      borderRadius: 3,
+      padding: [4, 8],
+      itemGap: 12,
+      itemWidth: 22,
+      itemHeight: 6,
       textStyle: {
         color: '#0F172A',
-        fontSize: 8.8,
+        fontSize: 14.5,
         fontWeight: 600,
-        fontFamily: "'Share Tech Mono', 'Courier New', monospace"
+        fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
       }
     })
   })
@@ -967,8 +1004,8 @@ export async function exportChartWithHeader(
     img.crossOrigin = 'anonymous'
     img.onload = () => {
       try {
-        const headerHeight = 90  // Dedicated space for Title & Subtitle completely outside the chart
-        const footerHeight = 45  // Dedicated space for Timestamp, Period & Branding
+        const headerHeight = 105 // Dedicated space for Title & Subtitle completely outside the chart
+        const footerHeight = 52  // Dedicated space for Timestamp, Period & Branding
         const totalLogicalHeight = renderHeight + headerHeight + footerHeight
 
         const canvas = document.createElement('canvas')
@@ -1007,17 +1044,49 @@ export async function exportChartWithHeader(
           }
         }
 
+        const maxTextWidth = renderWidth - 100 // 50px safe margin on left and right
+
+        // Auto-fitting helper that dynamically scales down font size to prevent any banner overflow
+        const drawFittedText = (
+          text: string,
+          y: number,
+          maxFontSize: number,
+          minFontSize: number,
+          fontFamily: string,
+          fontWeight: string = 'bold'
+        ) => {
+          let size = maxFontSize
+          ctx.font = `${fontWeight} ${size}px ${fontFamily}`
+          while (size > minFontSize && ctx.measureText(text).width > maxTextWidth) {
+            size -= 0.5
+            ctx.font = `${fontWeight} ${size}px ${fontFamily}`
+          }
+          ctx.fillText(text, renderWidth / 2, y)
+        }
+
         ctx.fillStyle = '#0F172A'
-        ctx.font = 'bold 18px "Orbitron", -apple-system, BlinkMacSystemFont, sans-serif'
-        ctx.fillText(mainTitle.toUpperCase(), renderWidth / 2, 22)
+        drawFittedText(
+          mainTitle.toUpperCase(),
+          26,
+          28,
+          18,
+          '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+          'bold'
+        )
 
         ctx.fillStyle = '#475569'
-        ctx.font = '13px "Inter", -apple-system, sans-serif'
         const subtitle = meta.description || 'Space Weather Observation Telemetry Data'
-        ctx.fillText(subtitle, renderWidth / 2, 54)
+        drawFittedText(
+          subtitle,
+          64,
+          16.5,
+          12,
+          '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+          '500'
+        )
 
-        ctx.fillStyle = '#CBD5E1'
-        ctx.fillRect(40, headerHeight - 2, renderWidth - 80, 1.5)
+        ctx.fillStyle = '#94A3B8'
+        ctx.fillRect(40, headerHeight - 2, renderWidth - 80, 2)
 
         // ==========================================
         // B. DRAW MAIN CHART
@@ -1028,27 +1097,27 @@ export async function exportChartWithHeader(
         // C. BOTTOM FOOTER (NOAA SWPC STYLE)
         // ==========================================
         const footerY = headerHeight + renderHeight
-        ctx.fillStyle = '#CBD5E1'
-        ctx.fillRect(40, footerY, renderWidth - 80, 1.5)
+        ctx.fillStyle = '#94A3B8'
+        ctx.fillRect(40, footerY, renderWidth - 80, 2)
 
         ctx.textBaseline = 'middle'
         const textCenterY = footerY + footerHeight / 2
         const nowUTC = new Date().toISOString().replace('T', ' ').substring(0, 16) + ' UTC'
 
         ctx.fillStyle = '#0F172A'
-        ctx.font = 'bold 13px "Share Tech Mono", monospace, sans-serif'
+        ctx.font = 'bold 16px "Share Tech Mono", monospace, sans-serif'
         ctx.textAlign = 'left'
         ctx.fillText(`Updated ${nowUTC}`, 40, textCenterY)
 
         if (meta.timeRangeText) {
-          ctx.fillStyle = '#64748B'
-          ctx.font = '12px "Inter", -apple-system, sans-serif'
+          ctx.fillStyle = '#475569'
+          ctx.font = '600 16px "Inter", system-ui, -apple-system, sans-serif'
           ctx.textAlign = 'center'
           ctx.fillText(`Observation Period: ${meta.timeRangeText}`, renderWidth / 2, textCenterY)
         }
 
         ctx.fillStyle = '#0284C7'
-        ctx.font = 'bold 13px "Orbitron", -apple-system, sans-serif'
+        ctx.font = 'bold 16px "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
         ctx.textAlign = 'right'
         ctx.fillText('SPACE WEATHER OBSERVATORY', renderWidth - 40, textCenterY)
 

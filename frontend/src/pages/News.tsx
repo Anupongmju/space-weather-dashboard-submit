@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { Settings } from 'lucide-react'
+import { useTheme } from '../context/ThemeContext'
+import { prefetchRoute } from '../utils/routePrefetch'
 import { getNews } from '../services/newsService'
 import OrbitBackground from '../components/space/OrbitBackground'
 
 export default function News() {
   const { i18n } = useTranslation()
   const isThai = i18n.language.startsWith('th')
+  const { theme } = useTheme()
+  const isLight = theme === 'light'
   const [newsList, setNewsList] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -67,11 +72,57 @@ export default function News() {
 
       <div style={{ position: 'relative', zIndex: 1, maxWidth: '1000px', margin: '0 auto', textAlign: 'left' }}>
         {/* Header section */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '32px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '16px' }}>
-          <span style={{ width: '10px', height: '10px', background: '#3498DB', borderRadius: '50%', boxShadow: '0 0 10px #3498DB' }}></span>
-          <h1 style={{ margin: 0, fontSize: '32px', fontWeight: '700', letterSpacing: '2px', fontFamily: 'var(--font-mono)', textTransform: 'uppercase', color: '#ffffff' }}>
-            {isThai ? 'ข่าวสารสภาพอวกาศ' : 'NEWS SPACE WEATHER'}
-          </h1>
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: '32px',
+          borderBottom: isLight ? '1px solid rgba(0,0,0,0.08)' : '1px solid rgba(255,255,255,0.08)',
+          paddingBottom: '16px',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <span style={{ width: '10px', height: '10px', background: '#3498DB', borderRadius: '50%', boxShadow: '0 0 10px #3498DB' }}></span>
+            <h1 style={{ margin: 0, fontSize: '32px', fontWeight: '700', letterSpacing: '2px', fontFamily: 'var(--font-mono)', textTransform: 'uppercase', color: isLight ? '#0C1E35' : '#ffffff' }}>
+              {isThai ? 'ข่าวสารสภาพอวกาศ' : 'NEWS SPACE WEATHER'}
+            </h1>
+          </div>
+
+          {/* Translucent Admin Gear Icon */}
+          <Link
+            to="/news/admin"
+            title={isThai ? 'จัดการข่าวสาร (Admin)' : 'Manage News (Admin)'}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '36px',
+              height: '36px',
+              borderRadius: '8px',
+              color: isLight ? 'rgba(15, 23, 42, 0.22)' : 'rgba(255, 255, 255, 0.22)',
+              background: 'transparent',
+              border: '1px solid transparent',
+              cursor: 'pointer',
+              textDecoration: 'none',
+              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+            }}
+            onMouseEnter={e => {
+              prefetchRoute('/news/admin')
+              e.currentTarget.style.color = isLight ? '#0284C7' : '#38BDF8'
+              e.currentTarget.style.background = isLight ? 'rgba(2, 132, 199, 0.08)' : 'rgba(56, 189, 248, 0.12)'
+              e.currentTarget.style.borderColor = isLight ? 'rgba(2, 132, 199, 0.25)' : 'rgba(56, 189, 248, 0.25)'
+              e.currentTarget.style.transform = 'rotate(45deg)'
+              e.currentTarget.style.boxShadow = isLight ? '0 0 14px rgba(2, 132, 199, 0.2)' : '0 0 16px rgba(56, 189, 248, 0.3)'
+            }}
+            onMouseLeave={e => {
+              e.currentTarget.style.color = isLight ? 'rgba(15, 23, 42, 0.22)' : 'rgba(255, 255, 255, 0.22)'
+              e.currentTarget.style.background = 'transparent'
+              e.currentTarget.style.borderColor = 'transparent'
+              e.currentTarget.style.transform = 'rotate(0deg)'
+              e.currentTarget.style.boxShadow = 'none'
+            }}
+          >
+            <Settings size={20} />
+          </Link>
         </div>
 
         {loading && (

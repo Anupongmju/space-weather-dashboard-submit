@@ -47,12 +47,7 @@ const PROTON_COLORS: Record<string, string> = {
   '>=500 MeV': '#C084FC', // Bright Purple
 }
 
-export interface StandardOverviewProps {
-  activeView?: 'standard' | 'cosmic'
-  onViewChange?: (view: 'standard' | 'cosmic') => void
-}
-
-export default function StandardOverview({ activeView = 'standard', onViewChange }: StandardOverviewProps) {
+export default function StandardOverview() {
   const { theme } = useTheme()
   const isLight = theme === 'light'
   const { t, i18n } = useTranslation()
@@ -884,87 +879,61 @@ export default function StandardOverview({ activeView = 'standard', onViewChange
       {/* Content area with fluid wide layout */}
       <div style={{ position: 'relative', zIndex: 10, maxWidth: 'min(96%, 1640px)', margin: '0 auto', padding: '24px 20px 60px', width: '100%', boxSizing: 'border-box' }}>
 
-        {/* Navigation Tabs between Standard Analysis & Cosmic-Helio */}
-        {onViewChange && (
-          <div style={{
-            display: 'inline-flex',
-            gap: 6,
-            background: isLight ? '#F1F5F9' : 'rgba(15, 23, 42, 0.75)',
-            padding: '4px',
-            border: isLight ? '1px solid #CBD5E1' : '1px solid rgba(255, 255, 255, 0.1)',
-            borderRadius: 6,
-            marginBottom: 20
-          }}>
-            <button
-              onClick={() => onViewChange('standard')}
-              style={{
-                padding: '6px 16px',
-                background: activeView === 'standard' ? (isLight ? '#FFFFFF' : 'rgba(99, 102, 241, 0.25)') : 'transparent',
-                border: 'none',
-                borderBottom: activeView === 'standard' ? `2px solid ${isLight ? '#4F46E5' : '#818CF8'}` : '2px solid transparent',
-                color: activeView === 'standard' ? (isLight ? '#4338CA' : '#818CF8') : (isLight ? '#64748B' : '#94A3B8'),
-                fontFamily: "'Orbitron', var(--font-sans), monospace",
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: 'pointer',
-                borderRadius: 4,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                transition: 'all 0.15s ease'
-              }}
-            >
-              <Globe size={13} /> {isThai ? 'ภาพรวมมาตรฐาน' : 'STANDARD OVERVIEW'}
-            </button>
-            <button
-              onClick={() => onViewChange('cosmic')}
-              style={{
-                padding: '6px 16px',
-                background: activeView === 'cosmic' ? (isLight ? '#FFFFFF' : 'rgba(129, 140, 248, 0.25)') : 'transparent',
-                border: 'none',
-                borderBottom: activeView === 'cosmic' ? `2px solid ${isLight ? '#4F46E5' : '#818CF8'}` : '2px solid transparent',
-                color: activeView === 'cosmic' ? (isLight ? '#4338CA' : '#818CF8') : (isLight ? '#64748B' : '#94A3B8'),
-                fontFamily: "'Orbitron', var(--font-sans), monospace",
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: 'pointer',
-                borderRadius: 4,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                transition: 'all 0.15s ease'
-              }}
-            >
-              <Satellite size={13} /> {isThai ? 'คอสมิกและเฮลิโอสเฟียร์ (9 ชั้น)' : 'COSMIC & HELIOSPHERE (9-TIER)'}
-            </button>
-            <Link
-              to="/custom-studio"
-              style={{
-                padding: '6px 16px',
-                background: isLight ? 'rgba(2, 132, 199, 0.08)' : 'rgba(56, 189, 248, 0.12)',
-                textDecoration: 'none',
-                border: isLight ? '1px solid rgba(2, 132, 199, 0.2)' : '1px solid rgba(56, 189, 248, 0.25)',
-                color: isLight ? '#0284C7' : '#38BDF8',
-                fontFamily: "'Orbitron', var(--font-sans), monospace",
-                fontSize: 12,
-                fontWeight: 700,
-                borderRadius: 4,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                transition: 'all 0.15s ease'
-              }}
-              onMouseEnter={e => {
-                e.currentTarget.style.background = isLight ? 'rgba(2, 132, 199, 0.16)' : 'rgba(56, 189, 248, 0.25)'
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.background = isLight ? 'rgba(2, 132, 199, 0.08)' : 'rgba(56, 189, 248, 0.12)'
-              }}
-            >
-              <BarChart3 size={13} /> {isThai ? 'สตูดิโอกำหนดเอง 📊' : 'CUSTOM STUDIO 📊'}
-            </Link>
+        {/* Navigation Tabs between Standard Analysis & Custom Studio */}
+        <div style={{
+          display: 'inline-flex',
+          gap: 6,
+          background: isLight ? '#F1F5F9' : 'rgba(15, 23, 42, 0.75)',
+          padding: '4px',
+          border: isLight ? '1px solid #CBD5E1' : '1px solid rgba(255, 255, 255, 0.1)',
+          borderRadius: 6,
+          marginBottom: 20
+        }}>
+          <div
+            style={{
+              padding: '6px 16px',
+              background: isLight ? '#FFFFFF' : 'rgba(99, 102, 241, 0.25)',
+              border: 'none',
+              borderBottom: `2px solid ${isLight ? '#4F46E5' : '#818CF8'}`,
+              color: isLight ? '#4338CA' : '#818CF8',
+              fontFamily: "'Orbitron', var(--font-sans), monospace",
+              fontSize: 12,
+              fontWeight: 700,
+              borderRadius: 4,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            <Globe size={13} /> {isThai ? 'ภาพรวมมาตรฐาน' : 'STANDARD OVERVIEW'}
           </div>
-        )}
+          <Link
+            to="/custom-studio"
+            style={{
+              padding: '6px 16px',
+              background: isLight ? 'rgba(2, 132, 199, 0.08)' : 'rgba(56, 189, 248, 0.12)',
+              textDecoration: 'none',
+              border: isLight ? '1px solid rgba(2, 132, 199, 0.2)' : '1px solid rgba(56, 189, 248, 0.25)',
+              color: isLight ? '#0284C7' : '#38BDF8',
+              fontFamily: "'Orbitron', var(--font-sans), monospace",
+              fontSize: 12,
+              fontWeight: 700,
+              borderRadius: 4,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              transition: 'all 0.15s ease'
+            }}
+            onMouseEnter={e => {
+              e.currentTarget.style.background = isLight ? 'rgba(2, 132, 199, 0.16)' : 'rgba(56, 189, 248, 0.25)'
+            }}
+            onMouseLeave={e => {
+              e.currentTarget.style.background = isLight ? 'rgba(2, 132, 199, 0.08)' : 'rgba(56, 189, 248, 0.12)'
+            }}
+          >
+            <BarChart3 size={13} /> {isThai ? 'สตูดิโอกำหนดเอง 📊' : 'CUSTOM STUDIO 📊'}
+          </Link>
+        </div>
 
         {/* Seamless Header */}
         <div style={{

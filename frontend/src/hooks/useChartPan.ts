@@ -66,6 +66,7 @@ export function useChartPan({
   // Fetch older data when panning left or zooming out
   const triggerFetchHistorical = useCallback(
     async (currentStartVal: number, currentEndVal: number, isZoomOut = false) => {
+      if (initialWindowMinutes === 0) return
       const currentData = dataRef.current
       if (!hasMoreRef.current || fetchingRef.current || !currentData || currentData.length === 0) return
 
@@ -107,6 +108,12 @@ export function useChartPan({
     },
     [loadHistorical, setData, timeKey, windowMinutes]
   )
+
+  useEffect(() => {
+    if (!initialZoomDispatchedRef.current && chartInstanceRef.current && data && data.length > 0) {
+      dispatchInitialZoom(chartInstanceRef.current)
+    }
+  }, [data, dispatchInitialZoom])
 
   useEffect(() => {
     return () => {
@@ -169,6 +176,7 @@ export function useChartPan({
   // Fetch newer data when panning right
   const triggerFetchForward = useCallback(
     async (currentStartVal: number, currentEndVal: number) => {
+      if (initialWindowMinutes === 0) return
       const currentData = dataRef.current
       if (!hasMoreForwardRef.current || fetchingRef.current || !currentData || currentData.length === 0) return
 

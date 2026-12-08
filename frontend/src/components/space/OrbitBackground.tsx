@@ -534,7 +534,7 @@ export default React.memo(function OrbitBackground() {
           </radialGradient>
 
           <pattern id="earthPattern" x="0" y="0" width="1" height="1" viewBox="0 0 280 280">
-            <image href="https://eoimages.gsfc.nasa.gov/images/imagerecords/78000/78349/arctic_vir_2012147.jpg" x="0" y="0" width="280" height="280" preserveAspectRatio="xMidYMid slice" />
+            <image href="/assets/earth_north_pole.jpg" x="0" y="0" width="280" height="280" preserveAspectRatio="xMidYMid slice" />
           </pattern>
 
           <linearGradient id="earthShadow" x1="0%" y1="0%" x2="100%" y2="0%">

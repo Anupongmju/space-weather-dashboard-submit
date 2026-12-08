@@ -47,6 +47,13 @@ export default function DateRangeToolbar({
   const [startDate, setStartDate] = useState(appliedRange?.startDate || getPastDateStr(3))
   const [endDate, setEndDate] = useState(appliedRange?.endDate || getTodayStr())
 
+  useEffect(() => {
+    const hasCustomRange = Boolean(appliedRange && appliedRange.startDate && appliedRange.endDate)
+    setIsCustom(hasCustomRange)
+    if (appliedRange?.startDate) setStartDate(appliedRange.startDate)
+    if (appliedRange?.endDate) setEndDate(appliedRange.endDate)
+  }, [appliedRange])
+
   const handlePresetClick = (v: TimeRange) => {
     setIsCustom(false)
     onApplyRange(null)

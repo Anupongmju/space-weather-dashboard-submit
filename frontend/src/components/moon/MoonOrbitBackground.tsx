@@ -526,7 +526,7 @@ export default React.memo(function MoonOrbitBackground({
           {/* Earth Pattern & Gradient Shading */}
           <pattern id="realEarthTexture" x="0" y="0" width="1" height="1" viewBox="0 0 280 280">
             <image
-              href="https://eoimages.gsfc.nasa.gov/images/imagerecords/78000/78349/arctic_vir_2012147.jpg"
+              href="/assets/earth_north_pole.jpg"
               x="0"
               y="0"
               width="280"

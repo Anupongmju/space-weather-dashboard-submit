@@ -12,7 +12,6 @@ import {
   Trash2,
   Activity,
   Globe,
-  Satellite,
   BarChart3,
 } from 'lucide-react'
 import { useStudioState } from '../../components/studio/useStudioState'
@@ -101,7 +100,7 @@ export default function CustomStudio() {
           boxSizing: 'border-box',
         }}
       >
-        {/* ── TOP NAV TABS (Matching StandardOverview & CosmicHelioOverview 1:1) ── */}
+        {/* ── TOP NAV TABS (Matching StandardOverview 1:1) ── */}
         <div
           style={{
             display: 'inline-flex',
@@ -134,28 +133,6 @@ export default function CustomStudio() {
             }}
           >
             <Globe size={13} /> {isThai ? 'ภาพรวมมาตรฐาน' : 'STANDARD OVERVIEW'}
-          </Link>
-          <Link
-            to="/analysis?view=cosmic"
-            style={{
-              padding: '6px 16px',
-              background: 'transparent',
-              textDecoration: 'none',
-              border: 'none',
-              borderBottom: '2px solid transparent',
-              color: isLight ? '#64748B' : '#94A3B8',
-              fontFamily: "'Orbitron', var(--font-sans), monospace",
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: 'pointer',
-              borderRadius: 4,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              transition: 'all 0.15s ease',
-            }}
-          >
-            <Satellite size={13} /> {isThai ? 'รังสีคอสมิกและเฮลิโอสเฟียร์ (9 ชั้น)' : 'COSMIC & HELIOSPHERE (9-TIER)'}
           </Link>
           <div
             style={{

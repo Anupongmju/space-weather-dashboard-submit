@@ -55,6 +55,8 @@ lerna-debug.log*
 *.sqlite
 *.sqlite3
 *.db
+*.dump
+backups/
 backend/database.sqlite
 backend/space_weather.db
 backend/data.db

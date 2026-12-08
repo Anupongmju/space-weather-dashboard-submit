@@ -4,7 +4,6 @@
 const routeLoaders: Record<string, () => Promise<any>> = {
   '/': () => import('../pages/Dashboard'),
   '/conditions': () => import('../pages/CurrentConditions'),
-  '/radiation': () => import('../pages/RadiationMonitoring'),
   '/moon': () => import('../pages/moon/MoonDashboard'),
   '/mars': () => import('../pages/mars/MarsDashboard'),
   '/analysis': () => import('../pages/analysis/SpaceWeatherOverview'),
@@ -31,10 +30,6 @@ const routeLoaders: Record<string, () => Promise<any>> = {
   '/goes/wind': () => import('../pages/goes/SolarWind'),
   '/goes/suvi': () => import('../pages/goes/GoesSuvi'),
   '/custom-studio': () => import('../pages/studio/CustomStudio'),
-  '/events/jan-2026': () => import('../pages/events/SolarEvent'),
-  '/events/realtime': () => import('../pages/events/SolarEventRealtime'),
-  '/solar-event': () => import('../pages/events/SolarEvent'),
-  '/solar-event/realtime': () => import('../pages/events/SolarEventRealtime'),
 }
 
 
@@ -56,7 +51,7 @@ export function prefetchRoute(path: string) {
 // Prefetch high-traffic pages in background after idle
 export function prefetchCoreRoutes() {
   if (typeof window === 'undefined') return
-  const corePaths = ['/radiation', '/conditions', '/moon', '/mars', '/analysis', '/cosmic/psnm', '/cosmic/maw']
+  const corePaths = ['/conditions', '/moon', '/mars', '/analysis', '/cosmic/psnm', '/cosmic/maw']
   
   const runPrefetch = () => {
     corePaths.forEach((path, idx) => {

@@ -83,7 +83,6 @@ const SECTIONS_EN: Section[] = [
     darkColor: '#FBBF24',
     items: [
       { name: 'Moon Orbit (GSE & Magnetosphere)', tag: 'MOON', desc: 'Lunar orbit & magnetotail crossings', path: '/moon' },
-      { name: 'Heliospheric & Lunar Radiation', tag: 'RAD', desc: 'Lunar & deep space radiation', path: '/radiation' },
     ],
   },
   {
@@ -162,7 +161,6 @@ const SECTIONS_TH: Section[] = [
     darkColor: '#FBBF24',
     items: [
       { name: 'วงโคจรดวงจันทร์ (พิกัด GSE และสนามแม่เหล็กโลก)', tag: 'MOON', desc: 'วงโคจรดวงจันทร์และการตัดผ่านหางสนามแม่เหล็กโลก', path: '/moon' },
-      { name: 'รังสีเฮลิโอสเฟียร์และดวงจันทร์', tag: 'RAD', desc: 'สภาวะรังสีรอบดวงจันทร์และอวกาศห้วงลึก', path: '/radiation' },
     ],
   },
   {
@@ -242,8 +240,8 @@ export default function CurrentConditions() {
               key={sec.id}
               style={{
                 position: 'relative',
-                paddingBottom: idx < SECTIONS.length - 1 ? 48 : 0,
-                borderBottom: idx < SECTIONS.length - 1
+                paddingBottom: idx < sections.length - 1 ? 48 : 0,
+                borderBottom: idx < sections.length - 1
                   ? (isLight ? '1px solid rgba(0, 0, 0, 0.08)' : '1px solid rgba(255, 255, 255, 0.08)')
                   : 'none',
               }}

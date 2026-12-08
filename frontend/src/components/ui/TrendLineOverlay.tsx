@@ -88,9 +88,11 @@ export default function TrendLineOverlay({
 
   // ── coordinate conversion ────────────────────────────────────────────────
 
-  const getInstance = useCallback(() =>
-    (chartRef.current as any)?.getEchartsInstance?.() ?? null,
-  [chartRef])
+  const getInstance = useCallback(() => {
+    const inst = (chartRef.current as any)?.getEchartsInstance?.() ?? null
+    if (inst && typeof inst.isDisposed === 'function' && inst.isDisposed()) return null
+    return inst
+  }, [chartRef])
 
   const detectGrid = useCallback((clientX: number, clientY: number): number | null => {
     const inst = getInstance()

@@ -7,19 +7,19 @@ import {
   getRigidityColor,
   getForbushData
 } from '../../services/neutronStationsData'
-import { loadNeutron, fetchAndSaveNeutron, loadForbushTimeline, loadGLE77Timeline } from '../../services/cosmicService'
+import { loadNeutron, fetchAndSaveNeutron, loadForbushTimeline } from '../../services/cosmicService'
 import { formatUTCTime } from '../../utils/formatters'
 
 interface StationDetailDrawerProps {
   station: NeutronStation | null
-  mapMode?: 'rigidity' | 'gle77' | 'forbush'
+  mapMode?: 'rigidity' | 'forbush'
   onClose: () => void
   onNavigateToFullTelemetry?: (stationId: string) => void
 }
 
 export default function StationDetailDrawer({
   station,
-  mapMode = 'forbush',
+  mapMode = 'rigidity',
   onClose,
   onNavigateToFullTelemetry
 }: StationDetailDrawerProps) {
@@ -83,35 +83,6 @@ export default function StationDetailDrawer({
         })
         .catch(err => {
           console.warn('Failed to load Forbush timeline in drawer:', err)
-          if (isMounted) loadLive()
-        })
-        .finally(() => {
-          if (isMounted) setLoading(false)
-        })
-    } else if (activeView === 'event' && mapMode === 'gle77') {
-      loadGLE77Timeline(30)
-        .then(payload => {
-          if (!isMounted) return
-          const sIdx = payload.stations.indexOf(station.id)
-          if (sIdx !== -1) {
-            const points = payload.timestamps.map((tStr, i) => {
-              const pct = payload.data[i][sIdx]
-              const iso = tStr.includes('T') ? tStr : tStr.replace(' ', 'T') + ':00Z'
-              const timeMs = new Date(iso).getTime()
-              return {
-                time_tag: timeMs,
-                count_rate: pct,
-                pct: pct
-              }
-            })
-            setTelemetry(points)
-            setIsEventData(true)
-            setHasBaseline(false)
-          } else {
-            loadLive()
-          }
-        })
-        .catch(() => {
           if (isMounted) loadLive()
         })
         .finally(() => {
@@ -463,13 +434,13 @@ export default function StationDetailDrawer({
               <Activity size={13} color={color} />
               <span style={{ fontSize: 13.5, fontFamily: "'Orbitron', monospace", color: '#F8FAFC', fontWeight: 600 }}>
                 {isEventData
-                  ? (mapMode === 'forbush' ? 'FORBUSH EVENT (19–22 JAN 2026)' : 'GLE#77 EVENT')
+                  ? 'FORBUSH EVENT (19–22 JAN 2026)'
                   : t('cosmic.telemetry')}
               </span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              {(mapMode === 'forbush' || mapMode === 'gle77') && (
+              {mapMode === 'forbush' && (
                 <div style={{
                   display: 'inline-flex',
                   background: 'rgba(255,255,255,0.06)',

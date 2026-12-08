@@ -57,7 +57,6 @@ const DATA_SOURCES = [
     info: 'NASA SSCWeb · 4D Ephemeris',
     items: [
       { key: 'moon_orbit', label: 'Moon Orbit (GSE)', path: '/moon', tag: 'MOON' },
-      { key: 'moon_rad', label: 'Radiation & Particles', path: '/radiation', tag: 'RAD' },
     ]
   },
   {
@@ -344,7 +343,7 @@ export default function Navbar() {
                 letterSpacing: '0.5px',
               }}>
                 <span>
-                  {t('nav.live_telemetry')} · <strong style={{ color: 'var(--primary, #38BDF8)' }}>5 {t('nav.domains')}</strong> · 19 {t('nav.instruments')}
+                  {t('nav.live_telemetry')} · <strong style={{ color: 'var(--primary, #38BDF8)' }}>5 {t('nav.domains')}</strong> · 18 {t('nav.instruments')}
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
                   <Link
@@ -395,7 +394,6 @@ export default function Navbar() {
         {[
           { label: t('nav.moon'), to: '/moon' },
           { label: t('nav.mars'), to: '/mars' },
-          { label: t('nav.radiation'), to: '/radiation' },
           { label: t('nav.analysis'), to: '/analysis' },
           { label: t('nav.news'), to: '/news' },
           { label: t('nav.report'), to: '/report' },
@@ -414,43 +412,8 @@ export default function Navbar() {
         ))}
       </div>
 
-      {/* Right: Solar Event + Theme Toggle + UTC Clock + Lang */}
+      {/* Right: Theme Toggle + UTC Clock + Lang */}
       <div className="navbar-right">
-        {/* Solar Event Button */}
-        <Link
-          to="/events/jan-2026"
-          className="navbar-solar-event-btn"
-          title="Solar Event Timeline & LASCO CME Analysis"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            color: isLight ? '#DC2626' : '#F87171',
-            background: isLight ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.12)',
-            border: isLight ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid rgba(239, 68, 68, 0.25)',
-            borderRadius: '4px',
-            padding: '5px 10px',
-            fontFamily: 'var(--font-mono)',
-            fontSize: '12px',
-            fontWeight: 700,
-            letterSpacing: '1px',
-            textDecoration: 'none',
-            whiteSpace: 'nowrap',
-            transition: 'all 0.2s ease',
-          }}
-          onMouseEnter={e => {
-            prefetchRoute('/events/jan-2026')
-            e.currentTarget.style.background = isLight ? 'rgba(239, 68, 68, 0.16)' : 'rgba(239, 68, 68, 0.22)'
-          }}
-          onMouseLeave={e => {
-            e.currentTarget.style.background = isLight ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.12)'
-          }}
-        >
-          <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#EF4444', boxShadow: '0 0 6px #EF4444', display: 'inline-block' }} />
-          <span>SOLAR EVENT</span>
-        </Link>
-
-
         {/* Theme Toggle Button */}
         <button
           onClick={toggleTheme}

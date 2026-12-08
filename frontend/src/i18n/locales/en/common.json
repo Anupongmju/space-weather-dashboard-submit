@@ -74,7 +74,7 @@
     "fullscreen": "FULLSCREEN",
     "options": "EXPORT OPTIONS",
     "save_png": "Save Chart Image (.png)",
-    "save_png_desc": "Hi-Res 2x with Metadata Header",
+    "save_png_desc": "Publication Hi-Res 2x (Large Axis & Labels for Papers)",
     "save_txt": "Save ASCII Data Table (.txt)",
     "save_txt_desc": "Plain text with scientific header",
     "save_csv": "Save Spreadsheet (.csv)",

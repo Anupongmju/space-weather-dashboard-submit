@@ -1,5 +1,7 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+import os
+from typing import Optional
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.openapi.docs import get_swagger_ui_html
@@ -79,3 +81,39 @@ def fetch_all():
         "mars":      fetch_mars_rad(),
         "kp":        fetch_kp_index()
     }
+
+
+@app.post("/admin/downsample")
+def trigger_downsampling(
+    dry_run: bool = True,
+    raw_days: Optional[int] = None,
+    bucket_minutes: Optional[int] = None,
+    retention_days: Optional[int] = None,
+    force: bool = False,
+    x_admin_password: Optional[str] = Header(None),
+):
+    """
+    Preview (dry_run=true) or execute (dry_run=false) downsampling of old time-series rows.
+    Protected by ADMIN_PASSWORD header and requires ENABLE_DOWNSAMPLING=true (or force=true) for writes.
+    """
+    admin_password = os.getenv("ADMIN_PASSWORD", "admin123")
+    if not x_admin_password or x_admin_password != admin_password:
+        raise HTTPException(status_code=401, detail="Unauthorized: invalid admin password")
+
+    from downsampler import is_downsampling_enabled, run_downsampling
+
+    if not dry_run and not is_downsampling_enabled() and not force:
+        raise HTTPException(
+            status_code=403,
+            detail="Downsampling writes are disabled (ENABLE_DOWNSAMPLING=false). Set ENABLE_DOWNSAMPLING=true or pass force=true.",
+        )
+
+    try:
+        return run_downsampling(
+            raw_days=raw_days,
+            bucket_minutes=bucket_minutes,
+            retention_days=retention_days,
+            dry_run=dry_run,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))

@@ -22,29 +22,20 @@ import {
   MAGNETIC_EQUATOR_POINTS,
   getRigidityColor,
   getShieldingDescription,
-  getGLE77Data,
-  getGLE77MarkerStyle,
-  GLE77StationData,
-  GLEEnhancementTier,
-  GLEAveragingWindow,
-  GLE77_STATION_MAP,
   getForbushData,
-  getForbushMarkerStyle,
-  ForbushStationData
+  getForbushMarkerStyle
 } from '../../services/neutronStationsData'
 import { ISO_RIGIDITY_CONTOURS } from '../../services/geomagneticContours'
-import { loadNeutron, loadGLE77Timeline, loadForbushTimeline, GLE77TimelinePayload } from '../../services/cosmicService'
+import { loadNeutron, loadForbushTimeline, GLE77TimelinePayload } from '../../services/cosmicService'
 
 export type RigidityFilter = 'all' | 'polar' | 'mid' | 'equatorial'
-export type MapDisplayMode = 'rigidity' | 'gle77' | 'forbush'
+export type MapDisplayMode = 'rigidity' | 'forbush'
 
 interface NeutronWorldMapProps {
   onSelectStation: (station: NeutronStation) => void
   selectedStation: NeutronStation | null
   rigidityFilter?: RigidityFilter
   mapMode?: MapDisplayMode
-  averagingWindow?: GLEAveragingWindow
-  onAveragingWindowChange?: (win: GLEAveragingWindow) => void
 }
 
 type BasemapStyle = 'satellite_day' | 'night_lights' | 'dark_space'
@@ -53,9 +44,7 @@ export default function NeutronWorldMap({
   onSelectStation,
   selectedStation,
   rigidityFilter = 'all',
-  mapMode = 'gle77',
-  averagingWindow = 30,
-  onAveragingWindowChange
+  mapMode = 'rigidity'
 }: NeutronWorldMapProps) {
   const { t } = useTranslation()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -84,98 +73,25 @@ export default function NeutronWorldMap({
   const [showMagneticEquator, setShowMagneticEquator] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
 
-  // ── GLE#77 Time-Series Looping Playback State ──
+  // ── Forbush Event Timeline State ──
   const [timelinePayload, setTimelinePayload] = useState<GLE77TimelinePayload | null>(null)
-  const [currentFrame, setCurrentFrame] = useState<number>(0)
-  const [isPlaying, setIsPlaying] = useState<boolean>(true)
-  const [playbackSpeed, setPlaybackSpeed] = useState<number>(2) // 2x default speed for fluid animation
-  const [isLooping, setIsLooping] = useState<boolean>(true)
-  const [isLoadingTimeline, setIsLoadingTimeline] = useState<boolean>(false)
-
-  // Fetch timeline dataset whenever mapMode is 'gle77' or averagingWindow changes
-  useEffect(() => {
-    if (mapMode !== 'gle77') return
-    let isCancelled = false
-    setIsLoadingTimeline(true)
-    const win = (averagingWindow === 20 || averagingWindow === 30) ? averagingWindow : 10
-    loadGLE77Timeline(win)
-      .then(payload => {
-        if (!isCancelled) {
-          setTimelinePayload(payload)
-          // Start ~2.5 hours before peak flare so the build-up & shockwave are immediately seen
-          const framesBefore = Math.round(150 / win)
-          const onset = Math.max(0, (payload.stats?.peakFrame ?? 0) - framesBefore)
-          setCurrentFrame(onset)
-          setIsLoadingTimeline(false)
-        }
-      })
-      .catch(err => {
-        console.error('Failed to load GLE77 timeline:', err)
-        if (!isCancelled) setIsLoadingTimeline(false)
-      })
-    return () => { isCancelled = true }
-  }, [mapMode, averagingWindow])
 
   // Fetch timeline dataset whenever mapMode is 'forbush' (Focused 19–22 Jan event window)
   useEffect(() => {
     if (mapMode !== 'forbush') return
     let isCancelled = false
-    setIsLoadingTimeline(true)
     loadForbushTimeline()
       .then(payload => {
         if (!isCancelled) {
           setTimelinePayload(payload)
-          // Lock to peak drop frame (12: 2026-01-20 00:00 UTC) across all stations
-          const peakFrameIdx = payload.stats?.peakFrame ?? 12
-          setCurrentFrame(peakFrameIdx)
-          setIsPlaying(false)
-          setIsLoadingTimeline(false)
         }
       })
       .catch(err => {
         console.error('Failed to load Forbush timeline:', err)
-        if (!isCancelled) setIsLoadingTimeline(false)
       })
     return () => { isCancelled = true }
   }, [mapMode])
 
-  // Continuous animation ticker loop (starts before peak and loops event cycle)
-  useEffect(() => {
-    // In Forbush mode, stay frozen at 20 Jan 00:00 UTC drop point ("ให้มันค้างเฉยๆนี่แหละ กำหนดจุดที่ร่วงคือวันที่20")
-    if (mapMode === 'forbush') return
-    if (mapMode !== 'gle77' || !isPlaying || !timelinePayload || timelinePayload.data.length === 0) return
-    const total = timelinePayload.data.length
-    // Calm, deliberate pace for GLE77: 2000ms per frame
-    const intervalMs = 2000
-    const onset = Math.max(0, (timelinePayload.stats?.peakFrame ?? 0) - Math.round(150 / (timelinePayload.window || averagingWindow || 10)))
-
-    const timer = setInterval(() => {
-      setCurrentFrame(prev => {
-        if (prev >= total - 1) {
-          return onset
-        }
-        return prev + 1
-      })
-    }, intervalMs)
-
-    return () => clearInterval(timer)
-  }, [mapMode, isPlaying, timelinePayload])
-
-  // Map station ID -> current % value for the active frame
-  const currentStationValues = useMemo(() => {
-    if ((mapMode !== 'gle77' && mapMode !== 'forbush') || !timelinePayload || !timelinePayload.data[currentFrame]) {
-      return new Map<string, number>()
-    }
-    const map = new Map<string, number>()
-    const frameData = timelinePayload.data[currentFrame]
-    timelinePayload.stations.forEach((stId, idx) => {
-      map.set(stId, frameData[idx] ?? 0)
-    })
-    return map
-  }, [mapMode, timelinePayload, currentFrame])
-
-  const currentTimestamp = timelinePayload?.timestamps[currentFrame] || ''
-  const totalFrames = timelinePayload?.timestamps.length || 0
   // Hover state & sparkline cache
   const [hoveredStation, setHoveredStation] = useState<NeutronStation | null>(null)
   const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 })
@@ -799,16 +715,10 @@ export default function NeutronWorldMap({
             // Scale marker size dynamically so it stays visible and crisp at all zoom levels
             const baseScale = Math.max(0.85, Math.min(1.5, 1.25 / Math.sqrt(zoom)))
 
-            // Check if station has recorded data in the GLE#77 event dataset
-            const hasGle77Data = Boolean(
-              timelinePayload
-                ? timelinePayload.stations.includes(station.id)
-                : (station.id in GLE77_STATION_MAP)
-            )
             const fbData = getForbushData(station.id)
             const sIdx = timelinePayload?.stations.indexOf(station.id) ?? -1
             const hasFbData = Boolean(fbData) || sIdx !== -1
-            const isNoDataOrOffline = mapMode === 'gle77' ? !hasGle77Data : mapMode === 'forbush' ? !hasFbData : !isOnline
+            const isNoDataOrOffline = mapMode === 'forbush' ? !hasFbData : !isOnline
 
             // Determine marker color, size, and styling based on active mapMode
             let color = getRigidityColor(station.cutoffRigidity, isOnline)
@@ -817,11 +727,9 @@ export default function NeutronWorldMap({
             let borderColor = isSelected ? color : (isOnline ? '#070C17' : '#334155')
             let glow = isOnline ? `0 0 10px ${color}, 0 0 20px ${color}80` : 'none'
             let hasRadarPulse = isOnline && (isSelected || isHovered)
-            let radarPulseSize = isSelected ? 28 : 18
-            let radarPulseColor = `${color}40`
+            const radarPulseSize = isSelected ? 28 : 18
+            const radarPulseColor = `${color}40`
             let zIndexPriority = isSelected ? 50 : isHovered ? 40 : (isOnline ? 20 : 5)
-            let gleData: GLE77StationData | null = null
-            let dynamicPct = 0.0
 
             if (mapMode === 'forbush') {
               if (!hasFbData) {
@@ -837,7 +745,6 @@ export default function NeutronWorldMap({
                 const dropVal = (timelinePayload && sIdx !== -1 && timelinePayload.data[12])
                   ? (timelinePayload.data[12][sIdx] ?? fbData?.decreasePercent ?? 0)
                   : (fbData?.decreasePercent ?? 0)
-                dynamicPct = dropVal
                 const depth = Math.abs(dropVal)
 
                 // No pulsating / breathing animation ("ที่มันหุบเข้าออกอะ ไม่ต้องละ ให้มันค้างเฉยๆ")
@@ -883,75 +790,6 @@ export default function NeutronWorldMap({
                   borderColor = '#F3E8FF'
                   glow = '0 0 22px #A855F7, 0 0 40px rgba(168, 85, 247, 0.7)'
                   zIndexPriority = isSelected ? 70 : 50
-                }
-              }
-            } else if (mapMode === 'gle77') {
-              if (!hasGle77Data) {
-                // Station has NO DATA in this GLE#77 event / detector is offline:
-                // Clear slate node (8.5px) with crisp border and subtle ambient shadow
-                markerSize = isSelected ? 12 : 8.5
-                color = '#64748B'
-                borderWidth = 1.5
-                borderColor = '#CBD5E1'
-                glow = '0 0 6px rgba(100, 116, 139, 0.4)'
-                hasRadarPulse = false
-                zIndexPriority = isSelected ? 35 : 8
-              } else {
-                const currentVal = currentStationValues.get(station.id) ?? 0.0
-                dynamicPct = currentVal
-                const val = Math.max(0, currentVal)
-
-                if (val <= 0.5) {
-                  // Active monitor baseline quiet: Hollow ring (transparent inside with crisp silver border)
-                  markerSize = isSelected ? 14 : 10
-                  color = 'rgba(15, 23, 42, 0.4)'
-                  borderWidth = 2
-                  borderColor = isSelected ? '#38BDF8' : '#CBD5E1'
-                  glow = isSelected ? '0 0 8px rgba(56, 189, 248, 0.6)' : 'none'
-                  hasRadarPulse = false
-                  zIndexPriority = isSelected ? 50 : 15
-                } else if (val < 15.0) {
-                  // Low enhancement (1-15%): Grows to 16-24px, bright coral/orange
-                  markerSize = Math.round(15 + (val / 15) * 9)
-                  color = '#FB923C'
-                  borderWidth = 2.5
-                  borderColor = '#FFFFFF'
-                  glow = '0 0 16px rgba(251, 146, 60, 0.85)'
-                  hasRadarPulse = false
-                  zIndexPriority = isSelected ? 50 : 25
-                } else if (val < 45.0) {
-                  // Moderate enhancement (15-45%): Grows to 25-37px, vibrant amber
-                  markerSize = Math.round(25 + ((val - 15) / 30) * 12)
-                  color = '#F59E0B'
-                  borderWidth = 3
-                  borderColor = '#FEF08A'
-                  glow = '0 0 24px rgba(245, 158, 11, 0.9), 0 0 40px rgba(245, 158, 11, 0.5)'
-                  hasRadarPulse = true
-                  radarPulseSize = markerSize + 12
-                  radarPulseColor = 'rgba(245, 158, 11, 0.4)'
-                  zIndexPriority = isSelected ? 50 : 30
-                } else if (val < 85.0) {
-                  // High enhancement (45-85%): Expands to 38-52px, radiant golden sun
-                  markerSize = Math.round(38 + ((val - 45) / 40) * 14)
-                  color = '#FACC15'
-                  borderWidth = 3.5
-                  borderColor = '#FFFFFF'
-                  glow = '0 0 32px #FACC15, 0 0 55px rgba(250, 204, 21, 0.85)'
-                  hasRadarPulse = true
-                  radarPulseSize = markerSize + 18
-                  radarPulseColor = 'rgba(250, 204, 21, 0.5)'
-                  zIndexPriority = isSelected ? 55 : 35
-                } else {
-                  // Super surge (>85%): Expands to 53-70px, colossal white-gold orb!
-                  markerSize = Math.round(53 + Math.min(17, ((val - 85) / 60) * 17))
-                  color = '#FEF08A'
-                  borderWidth = 4
-                  borderColor = '#FFFFFF'
-                  glow = '0 0 45px #FEF08A, 0 0 85px rgba(250, 204, 21, 0.95), 0 0 120px rgba(250, 204, 21, 0.6)'
-                  hasRadarPulse = true
-                  radarPulseSize = markerSize + 26
-                  radarPulseColor = 'rgba(254, 240, 138, 0.7)'
-                  zIndexPriority = isSelected ? 65 : 45
                 }
               }
             }
@@ -1060,7 +898,7 @@ export default function NeutronWorldMap({
                     background: (mapMode === 'rigidity' && isSelected) ? '#FFFFFF' : color,
                     border: `${borderWidth}px solid ${borderColor}`,
                     boxShadow: glow,
-                    transition: (mapMode === 'gle77' || mapMode === 'forbush')
+                    transition: mapMode === 'forbush'
                       ? 'width 0.65s ease-out, height 0.65s ease-out, background 0.65s ease-out, border-color 0.65s ease-out, box-shadow 0.65s ease-out'
                       : 'width 0.8s cubic-bezier(0.34, 1.35, 0.64, 1), height 0.8s cubic-bezier(0.34, 1.35, 0.64, 1), background 0.6s ease, border-color 0.6s ease, box-shadow 0.6s ease, transform 0.2s ease',
                     transform: isHovered || isSelected ? 'scale(1.25)' : 'scale(1)',
@@ -1327,35 +1165,6 @@ export default function NeutronWorldMap({
         </div>
       </div>
 
-      {/* Subtle GLE#77 Loop Status Badge (Non-intrusive corner pill) */}
-      {mapMode === 'gle77' && timelinePayload && (
-        <div style={{
-          position: 'absolute',
-          bottom: 14,
-          left: 16,
-          zIndex: 40,
-          background: 'rgba(3, 7, 18, 0.88)',
-          backdropFilter: 'blur(12px)',
-          border: '1px solid rgba(250, 204, 21, 0.35)',
-          borderRadius: 6,
-          padding: '5px 10px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 7,
-          boxShadow: '0 4px 18px rgba(0,0,0,0.7)',
-          fontFamily: 'monospace',
-          pointerEvents: 'none'
-        }}>
-          <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#22C55E', boxShadow: '0 0 8px #22C55E' }} />
-          <span style={{ fontSize: 11, color: '#FACC15', fontWeight: 800 }}>
-            GLE#77 LOOP ({averagingWindow}m):
-          </span>
-          <span style={{ fontSize: 11.5, color: '#F8FAFC', fontWeight: 700 }}>
-            {currentTimestamp || '---'} UTC
-          </span>
-        </div>
-      )}
-
       {/* Forbush Decrease Fixed Drop Point Status Badge */}
       {mapMode === 'forbush' && timelinePayload && (
         <div style={{
@@ -1389,23 +1198,14 @@ export default function NeutronWorldMap({
       {/* Hover Tooltip (Follows Cursor) with Real-Time Sparkline Graph */}
       {hoveredStation && !selectedStation && (() => {
         const isOnline = hoveredStation.status === 'active'
-        const hasGle77Data = Boolean(
-          timelinePayload
-            ? timelinePayload.stations.includes(hoveredStation.id)
-            : (hoveredStation.id in GLE77_STATION_MAP)
-        )
-        const gleData = getGLE77Data(hoveredStation.id, hoveredStation.cutoffRigidity, averagingWindow)
-        const gStyle = getGLE77MarkerStyle(gleData.tier, false, gleData.increasePercent)
-        const color = mapMode === 'gle77'
-          ? (!hasGle77Data ? '#64748B' : gleData.tier === 'none' ? '#CBD5E1' : gStyle.color)
-          : getRigidityColor(hoveredStation.cutoffRigidity, isOnline)
+        const color = getRigidityColor(hoveredStation.cutoffRigidity, isOnline)
         const sparkline = sparklines[hoveredStation.id]
         const rawPoints = sparkline?.data || []
         const validPoints = rawPoints.filter(p => p && p.count_rate > 0)
 
         // Tooltip geometry
         const tooltipWidth = 260
-        const tooltipHeight = mapMode === 'gle77' ? (isOnline ? 180 : 125) : (isOnline ? 150 : 100)
+        const tooltipHeight = isOnline ? 150 : 100
         const left = Math.min(Math.max(tooltipPos.x + 18, 16), (containerRef.current?.clientWidth || 800) - tooltipWidth - 16)
         const top = tooltipPos.y > tooltipHeight + 20
           ? tooltipPos.y - tooltipHeight
@@ -1526,83 +1326,6 @@ export default function NeutronWorldMap({
                   <div style={{ fontSize: 9, fontFamily: 'monospace', color: '#94A3B8' }}>
                     {fb?.tierLabel || `${depth >= 20 ? 'Deep' : depth >= 15 ? 'Moderate' : depth >= 10 ? 'Mild' : 'Slight'} Decrease`}
                   </div>
-                </div>
-              )
-            })()}
-
-            {/* GLE#77 Special Event Badge (When in GLE#77 mode) */}
-            {mapMode === 'gle77' && (() => {
-              if (!hasGle77Data) {
-                return (
-                  <div style={{
-                    margin: '6px 0',
-                    padding: '6px 8px',
-                    borderRadius: 4,
-                    background: 'rgba(15, 23, 42, 0.75)',
-                    border: '1px dashed rgba(100, 116, 139, 0.4)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between'
-                  }}>
-                    <span style={{ fontSize: 9.5, fontFamily: 'monospace', color: '#94A3B8' }}>
-                      GLE#77 TELEMETRY:
-                    </span>
-                    <span style={{
-                      fontSize: 10,
-                      fontFamily: 'monospace',
-                      fontWeight: 700,
-                      color: hoveredStation.status === 'offline' ? '#EF4444' : '#64748B'
-                    }}>
-                      {hoveredStation.status === 'offline' ? 'STATION OFFLINE' : 'NO RECORDED DATA'}
-                    </span>
-                  </div>
-                )
-              }
-
-              const liveVal = currentStationValues.get(hoveredStation.id) ?? 0.0
-              const liveColor = liveVal >= 65 ? '#FEF08A' : liveVal >= 30 ? '#FACC15' : liveVal >= 5 ? '#FB923C' : '#CBD5E1'
-              return (
-                <div style={{
-                  margin: '6px 0',
-                  padding: '6px 8px',
-                  borderRadius: 4,
-                  background: 'rgba(15, 23, 42, 0.75)',
-                  border: `1px solid ${liveColor}50`,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 4
-                }}>
-                  {/* Current Frame Value */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: 9.5, fontFamily: 'monospace', color: '#CBD5E1', fontWeight: 700 }}>
-                      {t('cosmic.current_flux')} ({currentTimestamp || t('common.live')}):
-                    </span>
-                    <span style={{
-                      fontSize: 14,
-                      fontFamily: 'monospace',
-                      fontWeight: 800,
-                      color: liveColor,
-                      textShadow: liveVal >= 5 ? `0 0 10px ${liveColor}` : 'none'
-                    }}>
-                      {liveVal > 0 ? `+${liveVal.toFixed(1)}%` : `${liveVal.toFixed(1)}%`}
-                    </span>
-                  </div>
-
-                  {/* Event Peak Value */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 3 }}>
-                    <span style={{ fontSize: 8.5, fontFamily: 'monospace', color: '#64748B' }}>
-                      {t('cosmic.event_peak')} ({averagingWindow}{t('cosmic.min')}):
-                    </span>
-                    <span style={{ fontSize: 11, fontFamily: 'monospace', fontWeight: 700, color: gStyle.color }}>
-                      {gleData.increasePercent > 0 ? `+${gleData.increasePercent.toFixed(1)}%` : '0.0%'}
-                    </span>
-                  </div>
-
-                  {gleData.notes && (
-                    <div style={{ fontSize: 8.5, color: '#94A3B8', lineHeight: 1.2, marginTop: 1 }}>
-                      {gleData.notes}
-                    </div>
-                  )}
                 </div>
               )
             })()}

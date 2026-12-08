@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import NeutronWorldMap, { RigidityFilter, MapDisplayMode } from '../../components/cosmic/NeutronWorldMap'
 import StationDetailDrawer from '../../components/cosmic/StationDetailDrawer'
-import { NeutronStation, NEUTRON_STATIONS, GLEAveragingWindow } from '../../services/neutronStationsData'
+import { NeutronStation, NEUTRON_STATIONS } from '../../services/neutronStationsData'
 
 export default function NeutronMapPage() {
   const { t, i18n } = useTranslation()
@@ -11,8 +11,7 @@ export default function NeutronMapPage() {
   const navigate = useNavigate()
   const [selectedStation, setSelectedStation] = useState<NeutronStation | null>(null)
   const [rigidityFilter, setRigidityFilter] = useState<RigidityFilter>('all')
-  const [mapMode, setMapMode] = useState<MapDisplayMode>('gle77')
-  const [averagingWindow, setAveragingWindow] = useState<GLEAveragingWindow>(30)
+  const [mapMode, setMapMode] = useState<MapDisplayMode>('rigidity')
 
   const handleSelectStation = (station: NeutronStation) => {
     setSelectedStation(prev => (prev?.id === station.id ? null : station))
@@ -85,7 +84,7 @@ export default function NeutronMapPage() {
               {activeCount} {t('common.live')} / {totalCount} {isThai ? 'ทั้งหมด' : 'TOTAL'}
             </span>
 
-            {/* Mode Switcher: Cutoff Rc vs GLE#77 Event (% Increase) */}
+            {/* Mode Switcher: Cutoff Rc vs Forbush Decrease */}
             <div style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -96,15 +95,15 @@ export default function NeutronMapPage() {
               marginLeft: 4
             }}>
               <button
-                onClick={() => setMapMode('gle77')}
+                onClick={() => setMapMode('rigidity')}
                 style={{
                   padding: '4px 10px',
-                  background: mapMode === 'gle77' ? 'rgba(250, 204, 21, 0.22)' : 'transparent',
-                  border: `1px solid ${mapMode === 'gle77' ? '#FACC15' : 'transparent'}`,
-                  color: mapMode === 'gle77' ? '#FEF08A' : '#94A3B8',
+                  background: mapMode === 'rigidity' ? 'rgba(56, 189, 248, 0.22)' : 'transparent',
+                  border: `1px solid ${mapMode === 'rigidity' ? '#38BDF8' : 'transparent'}`,
+                  color: mapMode === 'rigidity' ? '#E0F2FE' : '#94A3B8',
                   fontFamily: 'monospace',
                   fontSize: 11.5,
-                  fontWeight: mapMode === 'gle77' ? 800 : 500,
+                  fontWeight: mapMode === 'rigidity' ? 800 : 500,
                   borderRadius: 3,
                   cursor: 'pointer',
                   display: 'inline-flex',
@@ -113,8 +112,8 @@ export default function NeutronMapPage() {
                   transition: 'all 0.15s'
                 }}
               >
-                <span>🟡</span>
-                {t('cosmic.mode_gle77')}
+                <span>🌐</span>
+                {t('cosmic.mode_rigidity')}
               </button>
               <button
                 onClick={() => setMapMode('forbush')}
@@ -137,70 +136,7 @@ export default function NeutronMapPage() {
                 <span>📉</span>
                 {t('cosmic.mode_forbush')}
               </button>
-              <button
-                onClick={() => setMapMode('rigidity')}
-                style={{
-                  padding: '4px 10px',
-                  background: mapMode === 'rigidity' ? 'rgba(56, 189, 248, 0.22)' : 'transparent',
-                  border: `1px solid ${mapMode === 'rigidity' ? '#38BDF8' : 'transparent'}`,
-                  color: mapMode === 'rigidity' ? '#E0F2FE' : '#94A3B8',
-                  fontFamily: 'monospace',
-                  fontSize: 11.5,
-                  fontWeight: mapMode === 'rigidity' ? 800 : 500,
-                  borderRadius: 3,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
-                  transition: 'all 0.15s'
-                }}
-              >
-                <span>🌐</span>
-                {t('cosmic.mode_rigidity')}
-              </button>
             </div>
-
-            {/* Averaging Window Selector (10m, 20m, 30m, 40m) */}
-            {mapMode === 'gle77' && (
-              <div style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                background: 'rgba(250, 204, 21, 0.08)',
-                border: '1px solid rgba(250, 204, 21, 0.3)',
-                borderRadius: 4,
-                padding: '2px 5px',
-                marginLeft: 4
-              }}>
-                <span style={{ fontSize: 10.5, fontFamily: 'monospace', color: '#FACC15', fontWeight: 800, paddingLeft: 4, paddingRight: 2 }}>
-                  {t('cosmic.avg_label')}
-                </span>
-                {([10, 20, 30] as GLEAveragingWindow[]).map(win => {
-                  const isSelected = averagingWindow === win
-                  return (
-                    <button
-                      key={win}
-                      onClick={() => setAveragingWindow(win)}
-                      title={`Calculate peak increase using ${win}-minute rolling average`}
-                      style={{
-                        padding: '2px 9px',
-                        background: isSelected ? 'rgba(250, 204, 21, 0.35)' : 'rgba(255, 255, 255, 0.04)',
-                        border: isSelected ? '1px solid #FACC15' : '1px solid rgba(255, 255, 255, 0.08)',
-                        borderRadius: 3,
-                        color: isSelected ? '#FEF08A' : '#CBD5E1',
-                        fontFamily: 'monospace',
-                        fontSize: 11,
-                        fontWeight: isSelected ? 800 : 500,
-                        cursor: 'pointer',
-                        transition: 'all 0.15s ease'
-                      }}
-                    >
-                      {win} {t('cosmic.min')}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
           </div>
 
           {/* Right: Rigidity Filter Buttons */}
@@ -233,7 +169,7 @@ export default function NeutronMapPage() {
           </div>
         </div>
 
-        {/* ROW 2: ADAPTIVE LEGEND (GLE#77 % INCREASE OR CUTOFF RC) */}
+        {/* ROW 2: ADAPTIVE LEGEND (FORBUSH DECREASE OR CUTOFF RC) */}
         <div style={{
           display: 'flex',
           alignItems: 'center',
@@ -316,81 +252,6 @@ export default function NeutronMapPage() {
                 ))}
               </div>
             </div>
-          ) : mapMode === 'gle77' ? (
-            /* GLE#77 % Increase Legend */
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, overflowX: 'auto', scrollbarWidth: 'none' }}>
-              <span style={{
-                fontSize: 11.5,
-                fontFamily: 'monospace',
-                color: '#FACC15',
-                fontWeight: 800,
-                letterSpacing: 0.8,
-                whiteSpace: 'nowrap'
-              }}>
-                GLE#77 ({averagingWindow}-{t('cosmic.min').toUpperCase()} {t('cosmic.event_peak')} %):
-              </span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'nowrap' }}>
-                {[
-                  {
-                    label: t('cosmic.legend_gle_vhigh'),
-                    desc: 'South Pole, Sanae IV, Mawson, Nain, Newark, Oulu...',
-                    color: '#FACC15',
-                    borderColor: '#713F12',
-                    size: 14
-                  },
-                  {
-                    label: t('cosmic.legend_gle_mod'),
-                    desc: 'Calgary, Fort Smith, Inuvik, Kerguelen, Jang Bogo, Thule...',
-                    color: '#FB923C',
-                    borderColor: '#7C2D12',
-                    size: 11
-                  },
-                  {
-                    label: t('cosmic.legend_gle_low'),
-                    desc: 'Irkutsk, Kiel, Dourbes, Lomnicky Stit, Rome, Mexico City...',
-                    color: '#EF4444',
-                    borderColor: '#450A0A',
-                    size: 9
-                  },
-                  {
-                    label: t('cosmic.legend_gle_none'),
-                    desc: 'Doi Inthanon, Tibet, Chacaltaya, Hermanus, Tsumeb (Cutoff Exceeded)',
-                    color: '#090D16',
-                    borderColor: '#FFFFFF',
-                    size: 6
-                  },
-                  {
-                    label: `🧲 ${t('cosmic.legend_equator')}`,
-                    color: '#F97316',
-                    isLine: true
-                  }
-                ].map(item => (
-                  <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }} title={item.desc}>
-                    {item.isLine ? (
-                      <span style={{ width: 14, height: 2, background: item.color, borderTop: '1px dashed #F97316', boxShadow: `0 0 6px ${item.color}` }} />
-                    ) : (
-                      <span style={{
-                        width: item.size,
-                        height: item.size,
-                        borderRadius: '50%',
-                        background: item.color,
-                        border: `1.5px solid ${item.borderColor}`,
-                        boxShadow: item.color === '#090D16' ? 'none' : `0 0 6px ${item.color}`,
-                        display: 'inline-block'
-                      }} />
-                    )}
-                    <span style={{
-                      color: item.isLine ? '#FDBA74' : '#E2E8F0',
-                      fontSize: 11.5,
-                      fontFamily: 'monospace',
-                      fontWeight: 700
-                    }}>
-                      {item.label}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
           ) : (
             /* Cutoff Rigidity Chips */
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, overflowX: 'auto', scrollbarWidth: 'none' }}>
@@ -441,15 +302,13 @@ export default function NeutronMapPage() {
             <span style={{
               fontSize: 11,
               fontFamily: 'monospace',
-              color: mapMode === 'forbush' ? '#818CF8' : mapMode === 'gle77' ? '#FACC15' : '#64748B',
+              color: mapMode === 'forbush' ? '#818CF8' : '#64748B',
               letterSpacing: 0.5,
-              fontWeight: (mapMode === 'forbush' || mapMode === 'gle77') ? 700 : 400
+              fontWeight: mapMode === 'forbush' ? 700 : 400
             }}>
               {mapMode === 'forbush'
                 ? (isThai ? 'ปรากฏการณ์ฟอร์บุช (Forbush Decrease)' : 'FORBUSH DECREASE EVENT')
-                : mapMode === 'gle77'
-                  ? (isThai ? 'ข้อมูลเหตุการณ์ GLE#77 · พ.ค. 2024' : 'GLE#77 EVENT DATA · MAY 2024')
-                  : (isThai ? 'เครือข่ายระดับโลก NMDB · เรียลไทม์' : 'NMDB GLOBAL NETWORK · REAL-TIME')}
+                : (isThai ? 'เครือข่ายระดับโลก NMDB · เรียลไทม์' : 'NMDB GLOBAL NETWORK · REAL-TIME')}
             </span>
           </div>
         </div>
@@ -462,8 +321,6 @@ export default function NeutronMapPage() {
           selectedStation={selectedStation}
           rigidityFilter={rigidityFilter}
           mapMode={mapMode}
-          averagingWindow={averagingWindow}
-          onAveragingWindowChange={setAveragingWindow}
         />
       </div>
 

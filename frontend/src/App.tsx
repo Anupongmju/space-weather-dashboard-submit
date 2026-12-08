@@ -35,7 +35,6 @@ const PsnmIndex = lazy(() => import('./pages/cosmic/PsnmIndex'))
 const SunspotNumber = lazy(() => import('./pages/solar/SunspotNumber'))
 
 const SpaceWeatherOverview = lazy(() => import('./pages/analysis/SpaceWeatherOverview'))
-const RadiationMonitoring = lazy(() => import('./pages/RadiationMonitoring'))
 const MarsDashboard = lazy(() => import('./pages/mars/MarsDashboard'))
 const MoonDashboard = lazy(() => import('./pages/moon/MoonDashboard'))
 const NoaaReport = lazy(() => import('./pages/reports/NoaaReport'))
@@ -45,8 +44,6 @@ const NewsAdmin = lazy(() => import('./pages/NewsAdmin'))
 const About = lazy(() => import('./pages/About'))
 const Help = lazy(() => import('./pages/Help'))
 const CustomStudio = lazy(() => import('./pages/studio/CustomStudio'))
-const SolarEvent = lazy(() => import('./pages/events/SolarEvent'))
-const SolarEventRealtime = lazy(() => import('./pages/events/SolarEventRealtime'))
 
 
 import './App.css'
@@ -125,18 +122,11 @@ export default function App() {
               <Route path="/cosmic/maw/tubes" element={<Navigate to="/cosmic/maw?view=tubes" replace />} />
               <Route path="/cosmic/maw/scatter" element={<Navigate to="/cosmic/maw?view=scatter" replace />} />
               <Route path="/cosmic/psnm" element={<PsnmIndex />} />
-              <Route path="/radiation" element={<RadiationMonitoring />} />
               <Route path="/mars" element={<MarsDashboard />} />
               <Route path="/mars/rad" element={<MarsDashboard />} />
               <Route path="/moon" element={<MoonDashboard />} />
               <Route path="/lunar" element={<MoonDashboard />} />
               <Route path="/analysis" element={<SpaceWeatherOverview />} />
-              <Route path="/analysis/cosmic" element={<Navigate to="/analysis?view=cosmic" replace />} />
-              <Route path="/events/jan-2026" element={<SolarEvent />} />
-              <Route path="/events/realtime" element={<SolarEventRealtime />} />
-              <Route path="/solar-event/realtime" element={<SolarEventRealtime />} />
-              <Route path="/solar-event" element={<SolarEvent />} />
-              <Route path="/events" element={<Navigate to="/solar-event" replace />} />
 
               <Route path="/report" element={<NoaaReport />} />
               <Route path="/news" element={<News />} />

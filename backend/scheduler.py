@@ -80,6 +80,19 @@ def start_scheduler():
         except Exception as e:
             print(f"[Scheduler] Startup gap check error: {e}")
 
+    # ── Thread 3 (Opt-in): Daily Downsampling for Cloud / Supabase Free Tier ──
+    from downsampler import is_downsampling_enabled, run_downsampling
+
+    def downsampling_job():
+        # Wait 5 minutes after boot so startup backfill & initial fetches finish first
+        time.sleep(5 * 60)
+        while True:
+            try:
+                run_downsampling(dry_run=False)
+            except Exception as e:
+                print(f"[Scheduler] Downsampling Error: {e}")
+            time.sleep(24 * 3600)  # รันวันละ 1 ครั้ง
+
     # รัน threads พร้อมกัน
     t_startup = threading.Thread(target=startup_gap_check, daemon=True)
     t1 = threading.Thread(target=realtime_job, daemon=True)
@@ -87,4 +100,10 @@ def start_scheduler():
     t_startup.start()
     t1.start()
     t2.start()
-    print("[Scheduler] Started — Realtime every 5min + MAW hourly + ENLIL every 6h + Startup Gap Fill")
+
+    if is_downsampling_enabled():
+        t3 = threading.Thread(target=downsampling_job, daemon=True)
+        t3.start()
+        print("[Scheduler] Started — Realtime every 5min + MAW hourly + ENLIL every 6h + Startup Gap Fill + Daily Downsampling [ENABLED]")
+    else:
+        print("[Scheduler] Started — Realtime every 5min + MAW hourly + ENLIL every 6h + Startup Gap Fill (Downsampling DISABLED; set ENABLE_DOWNSAMPLING=true to enable)")

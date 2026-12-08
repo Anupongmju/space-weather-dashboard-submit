@@ -1,3 +1,4 @@
+import threading
 from fastapi import APIRouter
 from typing import Optional
 from database import get_conn
@@ -5,6 +6,7 @@ from fetchers.ace_fetcher import fetch_all_ace, fetch_swepam, fetch_mag, fetch_e
 import psycopg2.extras
 
 router = APIRouter(prefix="/ace", tags=["ACE"])
+_backfill_lock = threading.Lock()
 
 def query(sql, params=()):
     conn = get_conn()
@@ -66,14 +68,24 @@ def get_time_filtered_query(table_name: str, limit: int = 1440, start_date: Opti
                 s_dt = datetime.strptime(start_date[:10], "%Y-%m-%d")
                 e_dt = datetime.strptime(end_date[:10], "%Y-%m-%d")
                 if 0 <= (e_dt - s_dt).days <= 31:
-                    backfill_date_range(s_dt, e_dt)
-                    rows = query(
-                        f"""SELECT * FROM {table_name} 
-                           WHERE time_tag >= %s 
-                             AND time_tag <= %s
-                           ORDER BY time_tag ASC""",
-                        (s, e)
-                    )
+                    with _backfill_lock:
+                        # Double-check if previous thread completed the backfill
+                        rows = query(
+                            f"""SELECT * FROM {table_name} 
+                               WHERE time_tag >= %s 
+                                 AND time_tag <= %s
+                               ORDER BY time_tag ASC""",
+                            (s, e)
+                        )
+                        if not rows:
+                            backfill_date_range(s_dt, e_dt)
+                            rows = query(
+                                f"""SELECT * FROM {table_name} 
+                                   WHERE time_tag >= %s 
+                                     AND time_tag <= %s
+                                   ORDER BY time_tag ASC""",
+                                (s, e)
+                            )
             except Exception as err:
                 print(f"[Auto-Fetch ACE Error]: {err}")
         return rows

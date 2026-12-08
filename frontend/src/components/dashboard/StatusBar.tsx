@@ -53,7 +53,7 @@ const STATUS_LABELS_TH: Record<string, string> = {
   'S5 EXTREME': 'S5 รุนแรงสูงสุด',
 }
 
-export type StatusMetricKey = 
+export type StatusMetricKey =
   | 'speed'
   | 'xray'
   | 'protonFlux'
@@ -100,7 +100,7 @@ export const getFlareClass = (flux: number | null | undefined) => {
 export const getXrayStatus = (val: number | null | undefined): StatusItemResult => {
   if (val == null) return { name: 'SOLAR X-RAY FLUX', valString: '—', label: 'NO DATA', color: '#606075' }
   const flare = getFlareClass(val)
-  
+
   if (val < 1e-5) return { name: 'SOLAR X-RAY FLUX', valString: `${val.toExponential(1)}`, label: `CLASS ${flare.label}`, color: '#10B981' }
   if (val < 5e-5) return { name: 'SOLAR X-RAY FLUX', valString: `${val.toExponential(1)}`, label: `CLASS ${flare.label}`, color: '#EAB308' }
   if (val < 1e-4) return { name: 'SOLAR X-RAY FLUX', valString: `${val.toExponential(1)}`, label: `CLASS ${flare.label}`, color: '#F59E0B' }
@@ -152,7 +152,7 @@ export const getProtonFluxStatus = (val: number | null | undefined): StatusItemR
 // ── 6. Cosmic Ray ──
 export const getCosmicRayStatus = (val: number | null | undefined): StatusItemResult => {
   if (val == null) return { name: 'COSMIC RAY', valString: '—', label: 'NO DATA', color: '#606075' }
-  
+
   // If val is percentage baseline (e.g. 99.2%) or variation
   if (val <= 100 && val >= 50) {
     const valStr = `${val.toFixed(1)}%`
@@ -267,7 +267,7 @@ export default function StatusBar({
       {computedItems.map((item, idx) => {
         const rgb = hexToRgb(item.color)
         const displayName = isThai ? (METRIC_NAMES_TH[item.name] || item.name) : item.name
-        const displayLabel = loading 
+        const displayLabel = loading
           ? (isThai ? 'กำลังโหลด...' : 'LOADING')
           : (isThai ? (STATUS_LABELS_TH[item.label] || item.label) : item.label)
 
