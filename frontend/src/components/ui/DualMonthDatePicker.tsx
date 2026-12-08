@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useTheme } from '../../context/ThemeContext'
 
 interface DualMonthDatePickerProps {
@@ -13,6 +14,7 @@ interface DualMonthDatePickerProps {
   applyText?: string
   compact?: boolean
   placeholder?: string
+  maxRangeDays?: number // Inclusive max span in days (default: 31)
 }
 
 const MONTH_NAMES = [
@@ -37,6 +39,12 @@ const parseISODate = (s: string) => {
     return new Date(parts[0], parts[1] - 1, parts[2])
   }
   return new Date(s)
+}
+
+const getCalendarDayDiff = (d1: Date, d2: Date) => {
+  const utc1 = Date.UTC(d1.getFullYear(), d1.getMonth(), d1.getDate())
+  const utc2 = Date.UTC(d2.getFullYear(), d2.getMonth(), d2.getDate())
+  return Math.abs(Math.round((utc2 - utc1) / 86400000))
 }
 
 function getMonthDays(year: number, month: number) {
@@ -81,7 +89,10 @@ export default function DualMonthDatePicker({
   applyText = 'GO',
   compact = false,
   placeholder,
+  maxRangeDays = 31,
 }: DualMonthDatePickerProps) {
+  const { i18n } = useTranslation()
+  const isThai = i18n.language?.startsWith('th')
   const { theme } = useTheme()
   const isLight = theme === 'light'
 
@@ -153,13 +164,23 @@ export default function DualMonthDatePicker({
   const leftDays = getMonthDays(currentMonth.getFullYear(), currentMonth.getMonth())
   const rightDays = getMonthDays(rightMonth.getFullYear(), rightMonth.getMonth())
 
+  const isDateDisabled = (d: Date) => {
+    if (!isSelectingRange || !maxRangeDays || maxRangeDays <= 0) return false
+    return getCalendarDayDiff(selectedStart, d) > maxRangeDays - 1
+  }
+
   const handleDateClick = (d: Date) => {
     if (!isSelectingRange) {
       // First click: start new range
       setSelectedStart(d)
       setSelectedEnd(d)
+      setHoverDate(null)
       setIsSelectingRange(true)
     } else {
+      // Block selecting an end date beyond maxRangeDays
+      if (maxRangeDays > 0 && getCalendarDayDiff(selectedStart, d) > maxRangeDays - 1) {
+        return
+      }
       // Second click: finish range
       if (d < selectedStart) {
         setSelectedEnd(selectedStart)
@@ -167,14 +188,24 @@ export default function DualMonthDatePicker({
       } else {
         setSelectedEnd(d)
       }
+      setHoverDate(null)
       setIsSelectingRange(false)
     }
   }
 
   const handleApplyClick = () => {
-    const s = toISODate(selectedStart)
-    const e = toISODate(selectedEnd)
-    setInputVal(`${toDisplayDate(selectedStart)} - ${toDisplayDate(selectedEnd)}`)
+    let effStart = selectedStart
+    let effEnd = selectedEnd
+    if (effEnd < effStart) {
+      ;[effStart, effEnd] = [effEnd, effStart]
+    }
+    if (maxRangeDays > 0 && getCalendarDayDiff(effStart, effEnd) > maxRangeDays - 1) {
+      effEnd = new Date(effStart.getFullYear(), effStart.getMonth(), effStart.getDate() + (maxRangeDays - 1))
+      setSelectedEnd(effEnd)
+    }
+    const s = toISODate(effStart)
+    const e = toISODate(effEnd)
+    setInputVal(`${toDisplayDate(effStart)} - ${toDisplayDate(effEnd)}`)
     onApply(s, e)
     setIsOpen(false)
     setIsSelectingRange(false)
@@ -587,9 +618,10 @@ export default function DualMonthDatePicker({
               }}
             >
               {days.map((item, idx) => {
-                const inRange = isDateInRange(item.date)
+                const disabled = isDateDisabled(item.date)
+                const inRange = !disabled && isDateInRange(item.date)
                 const isStart = isSelectedStart(item.date)
-                const isEnd = isSelectedEnd(item.date)
+                const isEnd = !disabled && isSelectedEnd(item.date)
 
                 let bg = 'transparent'
                 let textColor = isLight ? '#1E293B' : '#E2E8F0'
@@ -598,7 +630,9 @@ export default function DualMonthDatePicker({
                   textColor = isLight ? '#CBD5E1' : '#475569'
                 }
 
-                if (isStart || isEnd) {
+                if (disabled) {
+                  textColor = isLight ? '#CBD5E1' : '#334155'
+                } else if (isStart || isEnd) {
                   bg = '#2563EB' // Active start/end blue badge
                   textColor = '#FFFFFF'
                 } else if (inRange) {
@@ -610,9 +644,11 @@ export default function DualMonthDatePicker({
                   <button
                     key={idx}
                     type="button"
-                    onClick={() => handleDateClick(item.date)}
+                    disabled={disabled}
+                    title={disabled ? (isThai ? `เลือกได้สูงสุด ${maxRangeDays} วันต่อครั้ง` : `Maximum ${maxRangeDays} days per range`) : undefined}
+                    onClick={() => !disabled && handleDateClick(item.date)}
                     onMouseEnter={() => {
-                      if (isSelectingRange) setHoverDate(item.date)
+                      if (isSelectingRange && !disabled) setHoverDate(item.date)
                     }}
                     style={{
                       height: 28,
@@ -623,10 +659,11 @@ export default function DualMonthDatePicker({
                       border: 'none',
                       background: bg,
                       color: textColor,
+                      opacity: disabled ? 0.32 : 1,
                       fontSize: 13,
                       fontFamily: 'var(--font-mono)',
                       fontWeight: isStart || isEnd ? 700 : 500,
-                      cursor: 'pointer',
+                      cursor: disabled ? 'not-allowed' : 'pointer',
                       borderRadius: isStart ? '4px 0 0 4px' : isEnd ? '0 4px 4px 0' : 0,
                       padding: 0,
                       transition: 'background 0.1s ease',
@@ -813,17 +850,35 @@ export default function DualMonthDatePicker({
               gap: 12,
             }}
           >
-            {/* Selected Range Text on Left of Buttons */}
-            <div
-              style={{
-                fontSize: 13.5,
-                fontFamily: 'var(--font-mono)',
-                fontWeight: 600,
-                color: isLight ? '#334155' : '#CBD5E1',
-                marginRight: 'auto',
-              }}
-            >
-              {toDisplayDate(selectedStart)} - {toDisplayDate(selectedEnd)}
+            {/* Selected Range Text + Max Range Hint on Left of Buttons */}
+            <div style={{ marginRight: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <div
+                style={{
+                  fontSize: 13.5,
+                  fontFamily: 'var(--font-mono)',
+                  fontWeight: 600,
+                  color: isLight ? '#334155' : '#CBD5E1',
+                }}
+              >
+                {toDisplayDate(selectedStart)} - {toDisplayDate(isSelectingRange && hoverDate ? hoverDate : selectedEnd)}
+              </div>
+              {maxRangeDays > 0 && (
+                <div
+                  style={{
+                    fontSize: 11,
+                    fontFamily: 'var(--font-mono)',
+                    color: isSelectingRange ? (isLight ? '#0284C7' : '#38BDF8') : (isLight ? '#64748B' : '#94A3B8'),
+                  }}
+                >
+                  {(() => {
+                    const activeEnd = isSelectingRange && hoverDate ? hoverDate : selectedEnd
+                    const spanDays = getCalendarDayDiff(selectedStart, activeEnd) + 1
+                    return isThai
+                      ? `${spanDays} / สูงสุด ${maxRangeDays} วันต่อครั้ง`
+                      : `${spanDays} / max ${maxRangeDays} days`
+                  })()}
+                </div>
+              )}
             </div>
 
             {/* Cancel Button */}

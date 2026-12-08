@@ -2,7 +2,7 @@
 Automatic Time-Series Downsampling & Optional Retention for PostgreSQL (Supabase Free Tier).
 
 How it works:
-- Keeps full high-resolution raw data (1-min / 5-min) for the most recent `DOWNSAMPLE_RAW_DAYS` days (default: 14).
+- Keeps full high-resolution raw data (1-min / 5-min) for the most recent `DOWNSAMPLE_RAW_DAYS` days (default: 365).
 - Aggregates older rows into averaged buckets of `DOWNSAMPLE_BUCKET_MINUTES` minutes (default: 60 = 1 hour)
   directly in-place within the same tables, preserving exact `time_tag` string formats so all existing
   routers and frontend charts continue working with zero changes.
@@ -632,11 +632,11 @@ def run_downsampling(
     Compact time-series rows older than `raw_days` into `bucket_minutes`-minute averages.
 
     Env defaults:
-      - DOWNSAMPLE_RAW_DAYS=14        (keep full 1m/5m resolution for last 14 days)
+      - DOWNSAMPLE_RAW_DAYS=365       (keep full 1m/5m resolution for last 365 days / 1 year)
       - DOWNSAMPLE_BUCKET_MINUTES=60  (aggregate older rows into 60-minute / 1-hour averages)
       - DOWNSAMPLE_RETENTION_DAYS=0   (0 = keep downsampled history indefinitely)
     """
-    eff_raw_days = raw_days if raw_days is not None else _parse_int_env("DOWNSAMPLE_RAW_DAYS", 14)
+    eff_raw_days = raw_days if raw_days is not None else _parse_int_env("DOWNSAMPLE_RAW_DAYS", 365)
     eff_bucket = bucket_minutes if bucket_minutes is not None else _parse_int_env("DOWNSAMPLE_BUCKET_MINUTES", 60)
     eff_retention = retention_days if retention_days is not None else _parse_int_env("DOWNSAMPLE_RETENTION_DAYS", 0)
 
